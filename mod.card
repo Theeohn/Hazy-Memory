@@ -1,0 +1,35 @@
+-- Sharing metadata.  Read by tooling and the manager detail pane; never by
+-- the loader's merge.
+return {
+  summary = "A fog of war for the overworld in Gen 1, 2 and 3: solid fog over everywhere you have not been, clear for good everywhere you have, at any zoom. With a round mini-map that fills in as you explore.",
+  author = "Theeohn",
+  contact = "",
+  tags = { "fog of war", "exploration", "overworld", "minimap", "visual", "night" },
+  differences = {
+    changed = {
+      "solid fog covers the overworld, buildings and caves beyond a circle round the player, counted in map tiles and the same at any zoom; buildings are silhouettes in it",
+      "people, overworld Pokemon (other mods' too) and items are not drawn on tiles the player has not cleared; they still act as normal, and a trainer who spots you comes into sight",
+    },
+    added = {
+      "every tile that has been inside the circle stays clear for good, in the save file",
+      "HAZY MEMORY: ON / OFF",
+      "FOG: THIN (11 tiles) / FOGGY (9, to start) / DENSE (6)",
+      "NIGHT FOG: ON / OFF (OFF to start) -- 3 tiles less at night, on the game's clock, WoobleSpawns', a world.tod mod's or any time source registered through the exports",
+      "in the air on Free Roam's FLIGHT you see 2 tiles farther on every FOG setting, except with NIGHT FOG on",
+      "SHOW MINI-MAP: OFF / START MENU (to start) / OVERWORLD / BOTH, MAP THEME (POKE / GREAT / ULTRA / MASTER BALL rim) and MAP CORNER",
+    },
+    known = {
+      "3D views (voxel mods and other render pipelines) draw the world themselves: no fog there",
+      "in the GBA games' unlit caves only the small lit circle is cleared until FLASH is used",
+      "the mini-map shows the map you are on, not the ones joined to it",
+    },
+  },
+  credits = {
+    { who = "AverageConsumer", for_ = "Kanto Gear (https://github.com/AverageConsumer/kanto-gear, MIT), whose map widget the mini-map's terrain is adapted from" },
+    { who = "poooooby", for_ = "WoobleSpawns (https://github.com/poooooby/g1r_modern_spawns), whose published day and night NIGHT FOG can follow" },
+    { who = "BOIS CLUB GAMES, LLC", for_ = "the Pokemon Gen 1 Recompilation Project this is built for (https://github.com/bryanthaboi/gen1recomp)" },
+  },
+  compat = { engine = ">=0.1.69 <3.0.0", modApi = 2,
+             games = { "red", "blue", "yellow", "gold", "silver", "crystal",
+                       "ruby", "sapphire", "emerald", "firered", "leafgreen" } },
+}
