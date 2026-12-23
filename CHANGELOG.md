@@ -3,6 +3,15 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [0.1.1] - 2026-12-22
+
+### Added
+- **Achievements**, through
+  [Recomp Achievements](https://github.com/ElvieBlooms/recomp_achievements) if
+  you have it: 15 to 20 of them, depending on the game, in a HAZY MEMORY tab.
+  What your save already remembers counts, so progress from 0.1.0 is not lost.
+  Without that mod nothing changes.
+
 ## [0.1.0] - 2026-12-22
 
 First version, for Red, Blue, Yellow, Gold, Silver, Crystal, Ruby, Sapphire,

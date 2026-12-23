@@ -1,7 +1,7 @@
 {
   "id": "Hazy-Memory",
   "name": "Hazy Memory",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "api": 2,
   "entry": "main.lua",
   "profile": "content",
@@ -14,7 +14,9 @@
   "game_version": "0.0.0-dev || >=0.1.69 <3.0.0",
   "priority": 60,
   "dependencies": [],
-  "optional_dependencies": [],
+  "optional_dependencies": [
+    "recomp_achievements@>=0.1.0"
+  ],
   "conflicts": [],
   "permissions": [
     "engine_internals"

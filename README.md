@@ -21,7 +21,7 @@ as they always did under the fog: a trainer can still spot you out of it.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or drag
-`Hazy-Memory-0.1.0.zip` onto the game window).
+`Hazy-Memory-0.1.1.zip` onto the game window).
 
 **Manually:** unzip it into a `Hazy-Memory` folder inside the game's `mods`
 folder.
@@ -54,6 +54,47 @@ shows mostly once you zoom out.
 The map you are on, with you in the middle. Gold dots are doors and ways out
 you have cleared.
 
+## Achievements
+
+With [Recomp Achievements](https://github.com/ElvieBlooms/recomp_achievements)
+installed, Hazy Memory adds its own list in a HAZY MEMORY tab. It counts what
+your save remembers, so tiles you cleared before count too.
+
+**In every game**
+
+| | | Points |
+|---|---|---|
+| Out of the Fog | Clear 1,000 tiles | 5 |
+| Breaking Through | Clear 3,000 tiles | 10 |
+| Clearer by the Mile | Clear 6,000 tiles | 15 |
+| Crystal Clear | Clear 10,000 tiles | 25 |
+| Nothing Left to See | Fully clear a route | 10 |
+| Town Planner | Fully clear every town and city | 90 |
+| Halfway There | Clear 50% of the overworld | 100 |
+| The Whole Picture | Clear 100% of the overworld | 100 |
+| Bird's-Eye View | Clear 1,000 tiles from the air (only with Free Roam) | 10 |
+
+There is a hidden one too.
+
+**Red, Blue, Yellow:** Can't See the Forest, Sea Fog, Safari Guide, Downhill No
+Brakes, The Unknown Dungeon, Who Turned Out the Lights?
+
+**Gold, Silver, Crystal:** Written in Stone, Tree Cover, On Thin Ice, Eye of the
+Whirlpool, Who Turned Out the Lights?, Two Regions One Map, Someone's at the Top
+
+**Ruby, Sapphire, Emerald:** Where There's Smoke, That's Not Fog, That's Not Fog
+Either, ...there's Pyre, Ghost Ship, Murky Depths, Low Tide High Tide, Head Above
+the Clouds
+
+**FireRed, LeafGreen:** the six from Red and Blue, and Island Hopper, Mind the
+Lava, Lost and Found, Seven Chambers
+
+"Fully clear" and "100%" mean every tile you can walk, surf or dive to. Trees,
+walls and corners nobody can reach don't count, and neither do islands that need
+an event ticket. In the games with two regions, Town Planner asks for the first
+one (Johto, or Kanto in FireRed and LeafGreen); the other towns have an
+achievement of their own.
+
 ## Good to know
 
 - **Dark caves.** In the GBA games an unlit cave shows you a small circle, so
@@ -74,6 +115,8 @@ It needs none of these. Each one it finds, it works with:
   follows its day and night.
 - **[Day & Night](https://github.com/somekindawizard/rse-day-night):** a time
   locked in its TIME OF DAY option counts for Night Fog too.
+- **[Recomp Achievements](https://github.com/ElvieBlooms/recomp_achievements):**
+  see above.
 - **[Vivid Worlds](https://github.com/poooooby/wilds-of-hoenn)** and
   **[Vivid Worlds OG](https://github.com/poooooby/vivid-worlds-og):** their
   overworld Pokémon are hidden by the fog.
@@ -119,8 +162,9 @@ nil for no answer. It is asked about once a second. The first answer wins:
 ## Tests
 
 `tests/driver.lua` runs the checks inside the real game, `tests/stress.lua` a long
-random walk against a second record; `tools/` holds what
-`lib/landmark_data.lua` was worked out with. Both need the engine's source and
+random walk against a second record, `tests/achievements.lua` the achievements;
+`tools/` holds what
+`lib/landmark_data.lua` and `lib/atlas_data.lua` were worked out with. Both need the engine's source and
 your own ROM.
 
 ## Credits
@@ -132,6 +176,9 @@ your own ROM.
 - **poooooby (Wooble)**, for
   [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns), whose
   published day and night Night Fog can follow.
+- **ElvieBlooms**, for
+  [Recomp Achievements](https://github.com/ElvieBlooms/recomp_achievements),
+  which the achievements run on.
 - **BOIS CLUB GAMES, LLC**, for the
   [recomp](https://github.com/bryanthaboi/gen1recomp) this is built for.
 

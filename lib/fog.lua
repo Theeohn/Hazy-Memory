@@ -163,7 +163,8 @@ function M.look(next_)
     for _, map in ipairs(scene.maps) do
       local x, y, reach = scene.cx - map.ox, scene.cy - map.oy, r + V.memory.PAD
       if x >= -reach and y >= -reach and x < map.w + reach and y < map.h + reach then
-        V.memory.clear(V.memory.grid(map.id, map.w, map.h), x, y, r)
+        local new = V.memory.clear(V.memory.grid(map.id, map.w, map.h), x, y, r)
+        if new and new > 0 and flying() then V.achievements.fromAbove(new) end
       end
     end
     lastKey = table.concat({ scene.around, scene.cx, scene.cy, scene.clear, V.memory.version }, ":")

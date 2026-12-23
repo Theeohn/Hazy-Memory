@@ -17,6 +17,7 @@ return {
       "NIGHT FOG: ON / OFF (OFF to start) -- 3 tiles less at night, on the game's clock, WoobleSpawns', a world.tod mod's or any time source registered through the exports",
       "in the air on Free Roam's FLIGHT you see 2 tiles farther on every FOG setting, except with NIGHT FOG on",
       "SHOW MINI-MAP: OFF / START MENU (to start) / OVERWORLD / BOTH, MAP THEME (POKE / GREAT / ULTRA / MASTER BALL rim) and MAP CORNER",
+      "with Recomp Achievements installed: 15 to 20 achievements, depending on the game, that count what the save remembers",
     },
     known = {
       "3D views (voxel mods and other render pipelines) draw the world themselves: no fog there",
@@ -27,6 +28,7 @@ return {
   credits = {
     { who = "AverageConsumer", for_ = "Kanto Gear (https://github.com/AverageConsumer/kanto-gear, MIT), whose map widget the mini-map's terrain is adapted from" },
     { who = "poooooby", for_ = "WoobleSpawns (https://github.com/poooooby/g1r_modern_spawns), whose published day and night NIGHT FOG can follow" },
+    { who = "ElvieBlooms", for_ = "Recomp Achievements (https://github.com/ElvieBlooms/recomp_achievements), which the achievements run on" },
     { who = "BOIS CLUB GAMES, LLC", for_ = "the Pokemon Gen 1 Recompilation Project this is built for (https://github.com/bryanthaboi/gen1recomp)" },
   },
   compat = { engine = ">=0.1.69 <3.0.0", modApi = 2,

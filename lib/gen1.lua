@@ -80,7 +80,9 @@ function M.install(anchor)
     if not fog.scene() then return end
     ready = true
     live.V.try("hide", function()
-      fog.show(self.emote and self.emote.npc)
+      local seer = self.emote and self.emote.npc
+      if seer and self.engaging then live.V.achievements.spotted(seer.cellX, seer.cellY) end
+      fog.show(seer)
       for _, e in ipairs(self.entities or {}) do
         if e ~= self.player and e.px and fog.hides(e, e.px, e.py) then mute(e) end
       end

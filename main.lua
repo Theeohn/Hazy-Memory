@@ -14,6 +14,8 @@
 --   lib/clock          day or night, for NIGHT FOG, from the game or other mods
 --   lib/gen1 gen2 gen3 where each engine draws its ground and its people
 --   lib/minimap        the round map (lib/terrain: its picture)
+--   lib/achievements   for Recomp Achievements, if it is installed (lib/atlas: how
+--                      much of each map is left; atlas_data: how much there is)
 
 local mod = ...
 
@@ -106,6 +108,8 @@ end
 V.generation = generation
 
 V.memory = V.require("memory")
+V.atlas = V.require("atlas")
+V.achievements = V.require("achievements")
 V.clock = V.require("clock")
 V.landmarks = V.require("landmarks")
 V.fog = V.require("fog")
@@ -136,12 +140,15 @@ mod.hooks:wrap("render.hud", function(next, game, viewport)
   local live = V.arm.anchorModule and rawget(V.arm.anchorModule, "hazyMemory")
   if live and live.hooks then V.try("hooks", live.hooks) end
   V.try("minimap", V.minimap.draw, viewport)
+  V.try("achievements", V.achievements.frame)
 end)
 
 mod.hooks:wrap("save.write", function(next, ...)
   V.try("save", V.memory.flush)
   return next(...)
 end)
+
+V.try("achievements", V.achievements.install)
 
 -- ------- for other mods (see README, "For mod makers")
 
