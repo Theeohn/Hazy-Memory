@@ -6,8 +6,9 @@
 --      is listening on it
 --   3. a time locked in Day & Night's own option (Ruby / Sapphire / Emerald)
 --   4. WoobleSpawns' published period()
---   5. the game's own clock (Gold / Silver / Crystal, Ruby / Sapphire / Emerald)
---   6. the device's clock (Red / Blue / Yellow, FireRed / LeafGreen)
+--   5. the hour Papermon's 3D view is lit for, when a mod gives it one
+--   6. the game's own clock (Gold / Silver / Crystal, Ruby / Sapphire / Emerald)
+--   7. the device's clock (Red / Blue / Yellow, FireRed / LeafGreen)
 -- Hours count as night from 8 PM to 4 AM. Gold / Silver / Crystal answer with
 -- their own word (NITE, from 6 PM), so the fog turns with the game's colours.
 
@@ -94,6 +95,13 @@ local function fromSpawns()
   return M.read(fn())
 end
 
+local function fromPapermon()
+  local found = V.other("papermon")
+  local day = found and found.exports and found.exports.timeOfDay
+  if type(day) ~= "table" or type(day.hours) ~= "function" then return nil end
+  return M.read(day.hours())
+end
+
 local function fromGame()
   if V.generation == 2 then
     local w = world()
@@ -116,7 +124,7 @@ end
 
 local CHAIN = {
   { "registered", fromSources }, { "world.tod", fromHook }, { "day_night", fromDayNight },
-  { "modern_spawns", fromSpawns }, { "game", fromGame }, { "device", fromDevice },
+  { "modern_spawns", fromSpawns }, { "papermon", fromPapermon }, { "game", fromGame }, { "device", fromDevice },
 }
 
 -- asked every frame, answered from the chain once a second

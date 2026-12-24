@@ -126,6 +126,26 @@ D.frlg = {
   viridian_forest = "",
 }
 
+-- FireRed and LeafGreen again, picked by eye: buildings no door leads to, upper
+-- floors, and the roofs one can walk behind. These count wherever they are, solid
+-- or not.
+D.frlg_more = {
+  celadon_city = "641-643 645-647 649-651 653-655 657-659 661-663 669-671 736-740 744-748 751-756 "
+    .. "759-766 768-771 776-779 784-787 792-793 797-798 861-862",
+  cinnabar_island = "672-674 683-684 701-702",
+  fuchsia_city = "701",
+  general = "40-47 68-70 76-78 92-94 100-102 313-315 387-389 437-439",
+  indigo_plateau = "752-754 760-762 768 770 776 778 783-784 786",
+  lavender_town = "682-686 688-719 721-727 758-759",
+  pewter = "648 651-652 656 664 672 680 686",
+  saffron_city = "641-646 709-711 742-743 750-751 760-763 768-771",
+  sevii = "641-642 646-647 670-671 680-682 688-690 752-762 768-770",
+  sevii_islands45 = "715-717 723-725 731-733 739-743",
+  sevii_islands67 = "672-678 680-686 689-693 744-754 760-762",
+  vermilion_city = "677-678 683-686 697 712-714",
+  viridian = "685-687",
+}
+
 -- Buildings drawn in the pieces of the cliffs round them: { x0, y0, x1, y1 } in cells.
 D.places = {
   INDIGO_PLATEAU = { 6, 0, 13, 5 }, -- the Pokemon League, Red / Blue / Yellow

@@ -6,6 +6,7 @@ local V = ...
 local M = {}
 local RADIUS = 30     -- in the game's own pixels
 local CELLS = 16      -- cells from the middle to the rim
+local SIZES = { small = 0.5525, medium = 0.65, large = 0.85 } -- of all of it, rim and arrow too
 local TAU = math.pi * 2
 local RIM = 3.4       -- how wide the rim is, in the game's own pixels
 
@@ -124,7 +125,7 @@ function M.draw(vp)
   local terrain = V.terrain.of(place)
   if not terrain then return end
   local G = love.graphics
-  local unit = unitOf(vp)
+  local unit = unitOf(vp) * (SIZES[V.option("size", "medium")] or SIZES.medium)
   -- the Game Boy Advance screen has more, smaller pixels: same size on glass
   local r = RADIUS * unit * (V.generation == 3 and 1.15 or 1)
   local cx, cy = where(vp, r + (2 * RIM + 1) * unit)

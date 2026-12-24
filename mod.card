@@ -12,15 +12,16 @@ return {
     },
     added = {
       "every tile that has been inside the circle stays clear for good, in the save file",
+      "the same fog in Papermon's 3D, Original and HGSS views, by the depth of its 3D world",
       "HAZY MEMORY: ON / OFF",
       "FOG: THIN (11 tiles) / FOGGY (9, to start) / DENSE (6)",
       "NIGHT FOG: ON / OFF (OFF to start) -- 3 tiles less at night, on the game's clock, WoobleSpawns', a world.tod mod's or any time source registered through the exports",
       "in the air on Free Roam's FLIGHT you see 2 tiles farther on every FOG setting, except with NIGHT FOG on",
-      "SHOW MINI-MAP: OFF / START MENU (to start) / OVERWORLD / BOTH, MAP THEME (POKE / GREAT / ULTRA / MASTER BALL rim) and MAP CORNER",
+      "SHOW MINI-MAP: OFF / START MENU (to start) / OVERWORLD / BOTH, MAP SIZE (SMALL / MEDIUM, to start / LARGE), MAP THEME (POKE / GREAT / ULTRA / MASTER BALL rim) and MAP CORNER",
       "with Recomp Achievements installed: 15 to 20 achievements, depending on the game, that count what the save remembers",
     },
     known = {
-      "3D views (voxel mods and other render pipelines) draw the world themselves: no fog there",
+      "3D views other than Papermon's (voxel mods and other render pipelines) draw the world themselves: no fog there, but what you walk past is remembered",
       "in the GBA games' unlit caves only the small lit circle is cleared until FLASH is used",
       "the mini-map shows the map you are on, not the ones joined to it",
     },

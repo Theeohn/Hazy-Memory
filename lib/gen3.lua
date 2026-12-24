@@ -20,7 +20,7 @@ function M.install(anchor)
   local Player = require("src.core.game3.player")
   local Map = require("src.core.game3.map")
   local Connections = require("src.core.game3.connections")
-  local Pipelines = require("src.render.Pipelines")
+  local Ghosts = require("src.core.game3.ghosts")
   M.anchorModule = FieldView
   if anchor(FieldView) then return end
   local live = FieldView.hazyMemory
@@ -44,6 +44,16 @@ function M.install(anchor)
 
   local hiding, cam = false, { x = 0, y = 0 }
 
+  live.V.view3d.install(live, {
+    scene = function(ctx)
+      local s = session()
+      if FieldView.hideActors or not s then return nil end -- (the credits)
+      return sceneOf(ctx.game, Map.current or s.map)
+    end,
+    hide = function(on) hiding = on end,
+    spot = function() return FieldView.flashRadius and FieldView.flashRadius() end,
+  })
+
   local late = false
   live.hooks = function()
     if late then return end
@@ -52,10 +62,13 @@ function M.install(anchor)
     local draw = FieldView.draw
     FieldView.draw = function(game, w, h, opts)
       opts = opts or {}
-      if opts.prepareOnly then return draw(game, w, h, opts) end
       local fog, on = live.V.fog, false
-      if FieldView.hideActors or Pipelines.worldPipeline() then
-        fog.look(nil) -- the credits, or a 3D view drawing the world itself
+      if opts.prepareOnly then -- a 3D view is about to draw the world (lib/view3d)
+        fog.look(nil)
+        return draw(game, w, h, opts)
+      end
+      if FieldView.hideActors or live.V.view3d.foreign() then
+        fog.look(nil) -- the credits, or a piece of somebody's 3D view
       elseif opts.actorsOnly then
         on = fog.scene() ~= nil -- the ground pass has just looked
       else
@@ -68,11 +81,13 @@ function M.install(anchor)
           return true
         end) or false
       end
+      local was = hiding
       hiding = on
       local ok, err = pcall(draw, game, w, h, opts)
-      hiding = false
+      hiding = was
       if not ok then error(err, 0) end
       if not on or opts.actorsOnly then return end
+      live.V.view3d.drewFlat()
       live.V.try("draw", function()
         local lit
         local flash = FieldView.flashRadius and FieldView.flashRadius()
@@ -129,6 +144,29 @@ function M.install(anchor)
           end
         end
         return kept
+      end) or list
+    end
+
+    -- and those on the maps joined to this one
+    local ghostsForDraw = Ghosts.forDraw
+    local keptThere = {}
+    Ghosts.forDraw = function(id, ...)
+      local list = ghostsForDraw(id, ...)
+      if not (hiding and list) then return list end
+      return live.V.try("hide ghosts", function()
+        local at
+        for _, nb in ipairs(Map.world or {}) do if nb.id == id then at = nb end end
+        if not at then return list end
+        local out = keptThere[id] or {}
+        keptThere[id] = out
+        for i = #out, 1, -1 do out[i] = nil end
+        for _, eo in ipairs(list) do
+          if not live.V.fog.hides(eo, (eo.px or (eo.cellX or 0) * CELL) + at.ox * CELL,
+            (eo.py or (eo.cellY or 0) * CELL) + at.oy * CELL) then
+            out[#out + 1] = eo
+          end
+        end
+        return out
       end) or list
     end
   end

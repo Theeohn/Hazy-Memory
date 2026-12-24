@@ -9,7 +9,7 @@
 local V = ...
 local M = {}
 local PROVIDER = "hazy-memory" -- the saved records hang on it: never change it
-local VERSION = "0.1.1"
+local VERSION = "0.2.0"
 
 -- ------- places, by their names without a version's prefix
 
@@ -272,7 +272,7 @@ function M.frame()
     epoch, lastMap, sent, pendingFog = V.memory.epoch, nil, {}, false
   end
   V.atlas.frame()
-  local scene = V.fog.scene()
+  local scene = V.fog.whereabouts()
   if scene and scene.mapId ~= lastMap then
     lastMap = scene.mapId
     local kept, name = V.atlas.store(true), V.atlas.name(lastMap)

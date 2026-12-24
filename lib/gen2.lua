@@ -34,6 +34,11 @@ function M.install(anchor)
 
   local seen, held = false, false
 
+  live.V.view3d.install(live, {
+    scene = function(ctx) return ctx.state and sceneOf(ctx.state) end,
+    hide = function(on) seen = on end,
+  })
+
   local function cover(w, s, opts)
     if not live.V.fog.scene() then return end
     live.V.try("draw", live.V.fog.draw, w.camera.x, w.camera.y, 0, 0, s, s, opts)

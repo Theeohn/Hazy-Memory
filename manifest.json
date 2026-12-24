@@ -1,7 +1,7 @@
 {
   "id": "Hazy-Memory",
   "name": "Hazy Memory",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "api": 2,
   "entry": "main.lua",
   "profile": "content",
@@ -22,6 +22,6 @@
     "engine_internals"
   ],
   "affects_link": false,
-  "description": "A fog of war for the overworld in Gen 1, 2 and 3. Solid fog covers the places you have not reached, whatever the zoom, and everywhere you have been stays clear for good. Buildings are silhouettes in it; people, overworld Pokemon and items are hidden. With a round mini-map that fills in as you explore.",
+  "description": "A fog of war for the overworld in Gen 1, 2 and 3. Solid fog covers the places you have not reached, whatever the zoom, and everywhere you have been stays clear for good. Buildings are silhouettes in it; people, overworld Pokemon and items are hidden. Also in Papermon's 3D. With a round mini-map that fills in as you explore.",
   "github": "Theeohn/Hazy-Memory"
 }

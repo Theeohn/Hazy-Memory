@@ -12,6 +12,7 @@
 --   lib/fog            the radius, the mask, the fog and its shader
 --   lib/landmarks      which cells are buildings (landmark_data: the lists)
 --   lib/clock          day or night, for NIGHT FOG, from the game or other mods
+--   lib/view3d         the fog in Papermon's 3D; what is remembered in any 3D view
 --   lib/gen1 gen2 gen3 where each engine draws its ground and its people
 --   lib/minimap        the round map (lib/terrain: its picture)
 --   lib/achievements   for Recomp Achievements, if it is installed (lib/atlas: how
@@ -45,6 +46,8 @@ mod.options:define({
   { key = "nightFog", label = "NIGHT FOG",     type = "toggle", default = false },
   { key = "minimap",  label = "SHOW MINI-MAP", type = "choice", default = "start",
     choices = { { "OFF", "off" }, { "START MENU", "start" }, { "OVERWORLD", "world" }, { "BOTH", "both" } } },
+  { key = "size",     label = "MAP SIZE",      type = "choice", default = "medium",
+    choices = { { "SMALL", "small" }, { "MEDIUM", "medium" }, { "LARGE", "large" } } },
   { key = "theme",    label = "MAP THEME",     type = "choice", default = "poke",
     choices = { { "POKE BALL", "poke" }, { "GREAT BALL", "great" },
                 { "ULTRA BALL", "ultra" }, { "MASTER BALL", "master" } } },
@@ -113,6 +116,7 @@ V.achievements = V.require("achievements")
 V.clock = V.require("clock")
 V.landmarks = V.require("landmarks")
 V.fog = V.require("fog")
+V.view3d = V.require("view3d")
 V.terrain = V.require("terrain")
 V.minimap = V.require("minimap")
 

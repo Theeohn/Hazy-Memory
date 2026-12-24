@@ -36,8 +36,16 @@ local function reader(map)
     local pair = tostring(def.pair or layout.pair)
     local second = pair:match("^general__(.+)$") or pair:match("^(.+)_outdoor$")
     local general, own = setOf(lists.general), second and lists[second] and setOf(lists[second])
+    local more = DATA[family .. "_more"]
+    local general2, own2 = more and setOf(more.general), more and more[second] and setOf(more[second])
     return {
       solid = function(x, y) return (layout:collAt(x, y) or 0) ~= 0 end,
+      -- a piece of a building even where one can walk behind it
+      always = more and second and function(x, y)
+        local id = layout:midAt(x, y)
+        local set = id and (id < split and general2 or id >= split and own2)
+        return set and set[id] == true
+      end,
       building = second and function(x, y)
         local id = layout:midAt(x, y)
         if not id then return false end
@@ -102,7 +110,7 @@ local function build(map)
       for x = 0, w - 1 do
         local yes = read.building(x, y)
         if yes == nil then unknown = true end
-        if yes and read.solid(x, y) then put(x, y) end
+        if yes and read.solid(x, y) or read.always and read.always(x, y) then put(x, y) end
       end
     end
   end

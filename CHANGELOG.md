@@ -3,6 +3,32 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [0.2.0] - 2026-12-23
+
+### Added
+- **The fog in [Papermon](https://github.com/Nexhas28/papermon)'s 3D**, in its 3D,
+  Original and HGSS views: FireRed, LeafGreen, and what it shows of Crystal. A
+  tree or a house is in the fog by the tile it stands on, people in it are
+  hidden, and buildings are silhouettes, as in the flat view. Papermon itself is
+  not changed.
+- **MAP SIZE:** the mini-map in SMALL, MEDIUM or LARGE. It starts on MEDIUM, 35%
+  smaller than it was before; LARGE is 15% smaller than it was, and SMALL is 15%
+  smaller than MEDIUM.
+- **NIGHT FOG** follows the hour Papermon is lit for, when another mod sets it.
+
+### Fixed
+- **Tiles were not remembered in 3D** on Gen 2 and 3, in any 3D view: nothing you
+  walked past was cleared, and the mini-map did not fill in.
+- **Silhouettes with pieces missing** in FireRed and LeafGreen: most of Celadon,
+  the gates on the routes, the upper floors of Pokemon Tower and Trainer Tower,
+  the Pokemon League's roof, the Sevii Islands' harbours, and the top of the
+  roof of Marts and Gyms.
+- Gen 2: people went missing in a 3D view, by the fog of the last flat map.
+- Gen 3: when a 3D view passes a frame back to the game's own flat drawing,
+  that frame now has its fog.
+- Gen 3 with TILT: people on the next map had their reflections and shadows
+  drawn in the fog.
+
 ## [0.1.1] - 2026-12-22
 
 ### Added

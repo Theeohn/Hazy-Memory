@@ -41,6 +41,25 @@ function M.radius()
   return flying() and clear + M.FLIGHT_GROW or clear
 end
 
+local NOISE = [[
+float hash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float drifting(vec2 cell, float drift) {
+  vec2 p = cell + 256.0; // (no seam where a map's cells turn negative)
+  return noise(p * 0.22 + vec2(drift, drift * 0.4)) * 0.65
+       + noise(p * 0.55 - vec2(drift * 0.7, drift * 0.2)) * 0.35;
+}
+]]
+
 local SHADER = [[
 varying LOVE_HIGHP_OR_MEDIUMP vec2 place; // where on the mask, 0 to 1
 #ifdef VERTEX
@@ -64,17 +83,7 @@ extern vec3 fog;
 extern vec4 fade;      // a screen fade: the colour, and how far along it is
 extern float drift;
 
-float hash(vec2 p) {
-  vec3 q = fract(vec3(p.xyx) * 0.1031);
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
+]] .. NOISE .. [[
 // Does a building stand here? Its cells are 1 whole, 2 and 3 the left and right
 // end of the roof, cut to a slope, 4 both at once.
 const float BLUR = 0.6; // cells
@@ -94,9 +103,7 @@ mediump vec4 effect(mediump vec4 color, Image mask, mediump vec2 tc, mediump vec
   float a = smoothstep(clear, clear + 0.8, distance(cell, player));
   a *= 1.0 - smoothstep(0.0, 0.5, m.r);
   a *= 1.0 - step(lit.z, distance(cell, lit.xy));
-  vec2 p = cell + 256.0; // (no seam where a map's cells turn negative)
-  float n = noise(p * 0.22 + vec2(drift, drift * 0.4)) * 0.65
-          + noise(p * 0.55 - vec2(drift * 0.7, drift * 0.2)) * 0.35;
+  float n = drifting(cell, drift);
   // a building: its silhouette, no more, blurred as fog would blur it
   float shape = 0.0;
   if (a > 0.0 && m.b > 0.0) { // (blue: one is within a cell of here)
@@ -111,6 +118,116 @@ mediump vec4 effect(mediump vec4 color, Image mask, mediump vec2 tc, mediump vec
 }
 #endif
 ]]
+
+-- The same fog over a picture somebody else drew in 3D (lib/view3d): each pixel is
+-- traced back to its place on the map first, through the lens it was drawn with.
+local SHADER_3D = [[
+#if defined(GL_ES) && defined(GL_FRAGMENT_PRECISION_HIGH)
+precision highp float;
+#endif
+extern highp Image depths;
+extern bool deep;        // is there a depth to read?
+extern Image mask;
+extern highp vec2 size;
+extern highp vec2 origin;
+extern highp vec2 player;
+extern highp float clear;
+extern highp vec4 lens;  // along the floor, up, what bends the far away, the depth's own scale
+extern highp vec4 frame; // the middle of the view on the map, and how many cells it spans
+extern highp float middle;
+extern highp vec4 spot;  // a dark cave's light: the view in the game's pixels, its radius
+extern highp vec2 grain; // a pixel of the depth
+extern bool room;
+extern bool small;       // a room shown whole, with nothing round it
+extern highp vec2 walls; // how big the room is
+extern bool flipped;
+extern vec3 fog;
+extern highp float drift;
+]] .. NOISE .. [[
+// where a pixel is: x and y on the map, and how high (NOTHING: nobody drew here)
+const highp float NOTHING = -100.0;
+highp vec3 place(highp vec2 uv) {
+  highp vec2 q = (uv - vec2(0.5, middle)) * frame.zw;
+  if (deep) {
+    highp float z = Texel(depths, uv).r * 2.0 - 1.0;
+    if (z < 0.9999) {
+      highp float far = z / (z * lens.z - lens.w);
+      q *= max(0.25, 1.0 - far * lens.z);
+      highp float whole = lens.x * lens.x + lens.y * lens.y;
+      highp vec2 at = vec2(q.y * lens.x + far * lens.y, far * lens.x - q.y * lens.y) / whole;
+      return vec3(frame.x + q.x, frame.y + at.x, at.y);
+    }
+  }
+  highp float slope = max(0.05, lens.x + q.y * lens.y * lens.z); // the sky, or no depth: the floor there
+  highp float y = q.y / slope;
+  return vec3(frame.x + q.x * (1.0 - y * lens.y * lens.z), frame.y + y, NOTHING);
+}
+vec4 known(highp vec2 cell) {
+  highp vec2 at = (cell - origin) / size;
+  if (at.x < 0.0 || at.y < 0.0 || at.x > 1.0 || at.y > 1.0) return vec4(0.0, 0.0, 0.0, 1.0);
+  return Texel(mask, at);
+}
+float covered(highp vec2 uv) {
+  highp vec3 at = place(uv);
+  highp vec2 cell = at.xy;
+  // the dark round a room is no fog
+  bool past = cell.x < 0.0 || cell.y < 0.0 || cell.x > walls.x || cell.y > walls.y;
+  if (room && at.z <= NOTHING && (small || past)) return 0.0;
+  return smoothstep(clear, clear + 0.8, distance(cell, player)) * (1.0 - smoothstep(0.0, 0.5, known(cell).r));
+}
+float stands(highp vec2 cell) {
+  return step(0.5 / 255.0, known(origin + floor(cell - origin) + 0.5).g);
+}
+float building(highp vec2 uv) {
+  highp vec3 at = place(uv);
+  float on = stands(at.xy);
+  if (at.z > 1.2) { // the eaves reach out over the cells beside it
+    on = max(on, max(stands(at.xy - vec2(0.6, 0.0)), stands(at.xy + vec2(0.6, 0.0))));
+    on = max(on, max(stands(at.xy - vec2(0.0, 0.6)), stands(at.xy + vec2(0.0, 0.6))));
+  }
+  return on;
+}
+vec4 effect(vec4 color, Image picture, vec2 tc, vec2 sc) {
+  vec4 under = Texel(picture, tc);
+  highp vec2 uv = flipped ? vec2(tc.x, 1.0 - tc.y) : tc;
+  // (four neighbours smooth the outline of what stands before the fog)
+  float a = covered(uv) * 0.4
+    + 0.15 * (covered(uv + vec2(grain.x, 0.0)) + covered(uv - vec2(grain.x, 0.0))
+            + covered(uv + vec2(0.0, grain.y)) + covered(uv - vec2(0.0, grain.y)));
+  if (spot.z >= 0.0) a *= 1.0 - smoothstep(max(0.0, spot.z - 1.6), spot.z, length((uv - 0.5) * spot.xy));
+  if (a <= 0.0) return under;
+  float shape = 0.0;
+  if (!room) {
+    highp vec2 cellSize = 0.5 / frame.zw;
+    for (int i = 0; i < TAPS; i++) {
+      float turn = float(i) * 2.39996, reach = sqrt((float(i) + 0.5) / float(TAPS));
+      shape += building(uv + reach * cellSize * vec2(cos(turn), sin(turn)));
+    }
+    shape = smoothstep(0.0, 1.0, shape / float(TAPS));
+  }
+  // the shades drift over the floor alone, or they would draw the trees in it
+  highp vec2 q = (uv - vec2(0.5, middle)) * frame.zw;
+  highp float y = q.y / max(0.05, lens.x + q.y * lens.y * lens.z);
+  float n = drifting(frame.xy + vec2(q.x * (1.0 - y * lens.y * lens.z), y), drift);
+  vec3 c = fog * (0.90 + 0.20 * n) * (1.0 - 0.24 * shape);
+  return vec4(mix(under.rgb, c, a), max(under.a, a));
+}
+]]
+
+local shader3d
+local function getShader3d()
+  if shader3d == nil then
+    local G = love.graphics
+    local phone = G.getRendererInfo() == "OpenGL ES"
+    local head = (phone and G.getSupported().glsl3 and "#pragma language glsl3\n" or "")
+      .. "#define TAPS " .. (phone and 6 or 12) .. "\n"
+    local ok, made = pcall(G.newShader, head .. SHADER_3D)
+    shader3d = ok and made or false
+    if not ok then V.warn("this device can't draw the fog in 3D", made) end
+  end
+  return shader3d or nil
+end
+function M.ready3d() return getShader3d() ~= nil end
 
 local shader
 local function getShader()
@@ -139,14 +256,18 @@ end
 --   lit: how far a dark Gen 3 cave lets the player see, in cells
 local scene
 function M.scene() return scene end
+-- the same, also while a 3D view we have no fog for is drawing the world
+local whereabouts
+function M.whereabouts() return whereabouts end
 
 local lastKey
-function M.look(next_)
+-- unseen: only remember what the player sees; no fog will be drawn
+function M.look(next_, unseen)
   if not M.enabled() then
-    scene = nil
+    scene, whereabouts = nil, nil
     return false
   end
-  scene = next_
+  scene, whereabouts = next_, next_
   if not scene then return false end
   V.memory.sync()
   scene.cx = math.floor((scene.px + CELL / 2) / CELL)
@@ -169,7 +290,8 @@ function M.look(next_)
     end
     lastKey = table.concat({ scene.around, scene.cx, scene.cy, scene.clear, V.memory.version }, ":")
   end
-  return true
+  if unseen then scene = nil end
+  return scene ~= nil
 end
 
 -- has the player cleared this cell (in the current map's cells)?
@@ -246,7 +368,8 @@ local mask = { x = 0, y = 0, w = 0, h = 0 }
 -- Bring the mask up to date for a view `vw` x `vh` world pixels, whose top
 -- left corner is at (camX, camY). Called before the world is drawn: changing
 -- canvas in the middle of it would undo Free Roam's smooth scrolling.
-function M.prepare(camX, camY, vw, vh)
+-- solid: a 3D view, where what is past a room's walls may be drawn too.
+function M.prepare(camX, camY, vw, vh, solid)
   if not scene then return end
   local x0, y0 = math.floor(camX / CELL), math.floor(camY / CELL)
   local cw, ch = math.ceil(vw / CELL) + 1, math.ceil(vh / CELL) + 1
@@ -254,7 +377,8 @@ function M.prepare(camX, camY, vw, vh)
     and mask.w <= cw + 4 * MARGIN and mask.h <= ch + 4 * MARGIN
   local covers = fits and mask.around == scene.around and x0 >= mask.x and y0 >= mask.y
     and x0 + cw <= mask.x + mask.w and y0 + ch <= mask.y + mask.h
-  if covers and mask.version == V.memory.version then return end
+  local room = scene.room and not solid or false
+  if covers and mask.version == V.memory.version and mask.room == room then return end
   local G = love.graphics
   if not fits then
     if mask.canvas then mask.canvas:release() end
@@ -266,12 +390,12 @@ function M.prepare(camX, camY, vw, vh)
     mask.x = x0 - math.floor((mask.w - cw) / 2)
     mask.y = y0 - math.floor((mask.h - ch) / 2)
   end
-  mask.around, mask.version = scene.around, V.memory.version
+  mask.around, mask.version, mask.room = scene.around, V.memory.version, room
   local pad = V.memory.PAD
   G.push("all")
   G.reset()
   G.setCanvas(mask.canvas)
-  if scene.room then
+  if room then
     -- round a room there is nothing at all: only the room itself is foggy
     G.clear(1, 0, 0, 1)
     G.setColor(0, 0, 0, 1)
@@ -316,6 +440,58 @@ function M.draw(camX, camY, ox, oy, sx, sy, opts)
   G.draw(mask.canvas, ox + (mask.x * CELL - camX) * sx, oy + (mask.y * CELL - camY) * sy,
     0, CELL * sx, CELL * sy)
   G.pop()
+end
+
+-- The fog over `picture`, a world drawn in 3D, as a new picture: `picture` is left
+-- as it was. depth: what it was drawn with, or nil; lens: see lib/view3d.
+local over
+function M.drawOver(picture, depth, lens)
+  local sh = getShader3d()
+  if not (scene and sh) then return picture end
+  -- as far as the view reaches over the floor, and some: high things show from
+  -- farther south, low ground from farther north
+  local function floor(q)
+    return q / math.max(0.05, lens.along + q * lens.up * lens.bend)
+  end
+  local north, south = floor(-lens.middle * lens.tall) - 4, floor((1 - lens.middle) * lens.tall) + 6
+  local half = lens.wide / 2 * (1 - north * lens.up * lens.bend) + 2
+  M.prepare((lens.x - half) * CELL, (lens.y + north) * CELL, 2 * half * CELL, (south - north) * CELL, true)
+
+  local G = love.graphics
+  local w, h, dpi = picture:getWidth(), picture:getHeight(), picture:getDPIScale()
+  if not over or over:getWidth() ~= w or over:getHeight() ~= h or over:getDPIScale() ~= dpi then
+    if over then over:release() end
+    over = G.newCanvas(w, h, { dpiscale = dpi })
+  end
+  over:setFilter(picture:getFilter())
+  G.push("all")
+  G.reset()
+  G.setCanvas(over)
+  G.setShader(sh)
+  sh:send("deep", depth ~= nil)
+  if depth then sh:send("depths", depth) end
+  local grained = depth or picture
+  sh:send("grain", { 1 / grained:getPixelWidth(), 1 / grained:getPixelHeight() })
+  sh:send("mask", mask.canvas)
+  sh:send("size", { mask.w, mask.h })
+  sh:send("origin", { mask.x, mask.y })
+  sh:send("player", { scene.px / CELL + 0.5, scene.py / CELL + 0.5 })
+  sh:send("clear", scene.clear + 0.5)
+  sh:send("lens", { lens.along, lens.up, lens.bend, lens.depth })
+  sh:send("frame", { lens.x, lens.y, lens.wide, lens.tall })
+  sh:send("middle", lens.middle)
+  sh:send("spot", { lens.vw, lens.vh, lens.spot or -1, 0 })
+  local home = scene.maps[1]
+  sh:send("room", scene.room or false)
+  sh:send("small", home.w <= 19 and home.h <= 13)
+  sh:send("walls", { home.w, home.h })
+  sh:send("flipped", lens.flipped or false)
+  sh:send("fog", scene.dark and DARK or FOG)
+  sh:send("drift", (love.timer.getTime() * 0.06) % 512)
+  G.setBlendMode("replace", "premultiplied")
+  G.draw(picture)
+  G.pop()
+  return over
 end
 
 -- A Game Boy palette fade (BGP byte) as a colour for the fog to follow: the

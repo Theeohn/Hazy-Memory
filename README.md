@@ -21,7 +21,7 @@ as they always did under the fog: a trainer can still spot you out of it.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or drag
-`Hazy-Memory-0.1.1.zip` onto the game window).
+`Hazy-Memory-0.2.0.zip` onto the game window).
 
 **Manually:** unzip it into a `Hazy-Memory` folder inside the game's `mods`
 folder.
@@ -34,6 +34,7 @@ folder.
 | FOG | THIN / **FOGGY** / DENSE | how far you see, below |
 | NIGHT FOG | ON / **OFF** | ON: you see 3 tiles less at night |
 | SHOW MINI-MAP | OFF / **START MENU** / OVERWORLD / BOTH | when it is on screen |
+| MAP SIZE | SMALL / **MEDIUM** / LARGE | how big the mini-map is; SMALL is 15% smaller than MEDIUM |
 | MAP THEME | **POKE BALL** / GREAT BALL / ULTRA BALL / MASTER BALL | the colours of the mini-map's rim |
 | MAP CORNER | **TOP LEFT** / TOP RIGHT / BOTTOM LEFT / BOTTOM RIGHT | |
 
@@ -101,14 +102,19 @@ achievement of their own.
   only that much is cleared until you use FLASH. Red to Crystal darken the
   whole cave instead, and the fog there is dark to match.
 - **Trainers who spot you** come into sight and stay in sight.
-- **3D views** (voxel mods and other render pipelines) draw the world
-  themselves: the fog is not drawn there. The mini-map still works.
+- **3D views:** the fog is drawn in **Papermon**'s. Others (voxel mods and other
+  render pipelines) draw the world themselves, without fog; what you walk past
+  there is remembered all the same, and the mini-map fills in.
 - **New towns from other mods:** their buildings are found from their doors.
 
 ## Works with
 
 It needs none of these. Each one it finds, it works with:
 
+- **[Papermon](https://github.com/Nexhas28/papermon):** the same fog in its 3D,
+  Original and HGSS views, over the ground you have not been to, with the
+  silhouettes of its 3D buildings. Switch views with F7 as you like: they share
+  one memory. Made with Papermon 1.12.3.
 - **[Free Roam](https://github.com/Theeohn/Free-Roam):** your circle
   follows you off the grid at any angle, and is 2 tiles wider while you fly.
 - **[WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns):** Night Fog
@@ -148,8 +154,9 @@ nil for no answer. It is asked about once a second. The first answer wins:
 2. the `world.tod` hook, when a mod is on it (Gen 1 and 2)
 3. Day & Night's locked time (Ruby, Sapphire, Emerald)
 4. WoobleSpawns' `exports.period()`
-5. the game's own clock (Gen 2, and Ruby, Sapphire, Emerald)
-6. the device's clock
+5. the hour Papermon's 3D is lit for, when a mod gives it one
+6. the game's own clock (Gen 2, and Ruby, Sapphire, Emerald)
+7. the device's clock
 
 | Export | |
 |---|---|
@@ -161,11 +168,11 @@ nil for no answer. It is asked about once a second. The first answer wins:
 
 ## Tests
 
-`tests/driver.lua` runs the checks inside the real game, `tests/stress.lua` a long
-random walk against a second record, `tests/achievements.lua` the achievements;
-`tools/` holds what
-`lib/landmark_data.lua` and `lib/atlas_data.lua` were worked out with. Both need the engine's source and
-your own ROM.
+`tests/papermon.lua` checks the fog in Papermon's 3D inside the real game,
+`tests/crystal` the same for Papermon's Crystal preview on a made-up map; how to
+run each is written at its top. `tools/` holds what `lib/landmark_data.lua` and
+`lib/atlas_data.lua` were worked out with. They need the engine's source, and all
+but `tests/crystal` your own ROM.
 
 ## Credits
 
@@ -173,6 +180,8 @@ your own ROM.
   [Kanto Gear](https://github.com/AverageConsumer/kanto-gear) (MIT): the
   mini-map's terrain is adapted from its map widget. See
   `THIRD_PARTY_NOTICES.md`.
+- **Nexhas28**, for [Papermon](https://github.com/Nexhas28/papermon), whose 3D the fog
+  is fitted to. None of its code is included.
 - **poooooby (Wooble)**, for
   [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns), whose
   published day and night Night Fog can follow.
