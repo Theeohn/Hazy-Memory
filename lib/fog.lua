@@ -14,9 +14,9 @@ local M = {}
 local CELL = 16
 local MARGIN = 6 -- cells the mask reaches past the view, so a step rarely redraws it
 
--- how far the player sees, in cells
-M.LEVELS = { thin = 11, foggy = 9, dense = 6 }
-M.NIGHT_SHRINK = 3
+-- how far the player sees, in cells (whole ones: lib/memory clears by the cell)
+M.LEVELS = { thin = 6, foggy = 5, dense = 4 }
+M.NIGHT = { thin = 4, foggy = 3, dense = 2 } -- with NIGHT FOG on
 M.FLIGHT_GROW = 2
 
 local FOG = { 0.66, 0.71, 0.78 }
@@ -34,9 +34,11 @@ end
 -- The view from the air is wider by day and by night alike, except with NIGHT
 -- FOG on: that is a sky too dark to see far from.
 function M.radius()
-  local clear = M.LEVELS[V.option("level", "foggy")] or M.LEVELS.foggy
+  local level = V.option("level", "foggy")
+  if not M.LEVELS[level] then level = "foggy" end
+  local clear = M.LEVELS[level]
   if V.option("nightFog", false) then
-    return V.clock.isNight() and clear - M.NIGHT_SHRINK or clear
+    return V.clock.isNight() and M.NIGHT[level] or clear
   end
   return flying() and clear + M.FLIGHT_GROW or clear
 end

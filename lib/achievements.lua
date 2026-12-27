@@ -9,7 +9,7 @@
 local V = ...
 local M = {}
 local PROVIDER = "hazy-memory" -- the saved records hang on it: never change it
-local VERSION = "0.2.0"
+local VERSION = "0.3.0"
 
 -- ------- places, by their names without a version's prefix
 

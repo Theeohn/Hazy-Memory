@@ -18,7 +18,7 @@ local PAPERMON = "papermon:hd"
 
 -- ------- Papermon's lens
 --
--- As in its camera.lua, mesh.lua, light.glsl and room.glsl (1.12.3): lengths in
+-- As in its camera.lua, mesh.lua, light.glsl and room.glsl (1.12.3 to 1.12.10): lengths in
 -- map cells, "tall" the cells from the top of the picture to the bottom.
 
 local TILT = math.rad(90 - 48.68)
