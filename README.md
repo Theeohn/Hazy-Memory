@@ -21,7 +21,7 @@ as they always did under the fog: a trainer can still spot you out of it.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or drag
-`Hazy-Memory-0.2.0.zip` onto the game window).
+`Hazy-Memory-0.3.0.zip` onto the game window).
 
 **Manually:** unzip it into a `Hazy-Memory` folder inside the game's `mods`
 folder.
@@ -32,7 +32,7 @@ folder.
 |---|---|---|
 | HAZY MEMORY | **ON** / OFF | OFF: no fog, and nothing new is remembered |
 | FOG | THIN / **FOGGY** / DENSE | how far you see, below |
-| NIGHT FOG | ON / **OFF** | ON: you see 3 tiles less at night |
+| NIGHT FOG | ON / **OFF** | ON: you see 2 tiles less at night |
 | SHOW MINI-MAP | OFF / **START MENU** / OVERWORLD / BOTH | when it is on screen |
 | MAP SIZE | SMALL / **MEDIUM** / LARGE | how big the mini-map is; SMALL is 15% smaller than MEDIUM |
 | MAP THEME | **POKE BALL** / GREAT BALL / ULTRA BALL / MASTER BALL | the colours of the mini-map's rim |
@@ -40,15 +40,12 @@ folder.
 
 | | You see | At night, with NIGHT FOG |
 |---|---|---|
-| THIN | 11 tiles | 8 tiles |
-| FOGGY | 9 tiles | 6 tiles |
-| DENSE | 6 tiles | 3 tiles |
+| THIN | 6 tiles | 4 tiles |
+| FOGGY | 5 tiles | 3 tiles |
+| DENSE | 4 tiles | 2 tiles |
 
 Flying with Free Roam's FLIGHT, you see **2 tiles farther** on every setting:
 it is a better view from up there. Not with NIGHT FOG on, though.
-
-At the FIT zoom the edge of a widescreen is about 8 to 10 tiles away, so THIN
-shows mostly once you zoom out.
 
 ## Mini-map
 
@@ -114,7 +111,7 @@ It needs none of these. Each one it finds, it works with:
 - **[Papermon](https://github.com/Nexhas28/papermon):** the same fog in its 3D,
   Original and HGSS views, over the ground you have not been to, with the
   silhouettes of its 3D buildings. Switch views with F7 as you like: they share
-  one memory. Made with Papermon 1.12.3.
+  one memory. Checked with Papermon 1.12.10.
 - **[Free Roam](https://github.com/Theeohn/Free-Roam):** your circle
   follows you off the grid at any angle, and is 2 tiles wider while you fly.
 - **[WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns):** Night Fog
@@ -166,13 +163,10 @@ nil for no answer. It is asked about once a second. The first answer wins:
 | `isCleared(mapId, x, y)` | has the player cleared this tile? |
 | `keepInSight(actor)` | keep someone in sight over the fog, for a scene |
 
-## Tests
+## Tools
 
-`tests/papermon.lua` checks the fog in Papermon's 3D inside the real game,
-`tests/crystal` the same for Papermon's Crystal preview on a made-up map; how to
-run each is written at its top. `tools/` holds what `lib/landmark_data.lua` and
-`lib/atlas_data.lua` were worked out with. They need the engine's source, and all
-but `tests/crystal` your own ROM.
+`tools/` holds what `lib/landmark_data.lua` and `lib/atlas_data.lua` were worked
+out with. They need the engine's source and your own ROM.
 
 ## Credits
 

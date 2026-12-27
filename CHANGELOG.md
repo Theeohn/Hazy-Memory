@@ -3,6 +3,15 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [0.3.0] - 2026-12-26
+
+### Changed
+- **Denser fog on every level.** THIN is what DENSE was, and the others come
+  closer with it: THIN 6 tiles (it was 11), FOGGY 5 (9), DENSE 4 (6). What you
+  have cleared already stays clear.
+- **NIGHT FOG** takes 2 tiles off instead of 3: 4, 3 and 2 tiles at night.
+- Checked with Papermon 1.12.10.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added
