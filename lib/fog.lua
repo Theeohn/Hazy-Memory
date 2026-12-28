@@ -124,6 +124,15 @@ mediump vec4 effect(mediump vec4 color, Image mask, mediump vec2 tc, mediump vec
 -- The same fog over a picture somebody else drew in 3D (lib/view3d): each pixel is
 -- traced back to its place on the map first, through the lens it was drawn with.
 local SHADER_3D = [[
+varying LOVE_HIGHP_OR_MEDIUMP vec2 spread; // where on the picture, 0 to 1
+#ifdef VERTEX
+vec4 position(mat4 transform_projection, vec4 vertex_position) {
+  spread = VertexTexCoord.xy;
+  return transform_projection * vertex_position;
+}
+#endif
+#ifdef PIXEL
+// (as above: effect() keeps a phone's own default, or it would not compile there)
 #if defined(GL_ES) && defined(GL_FRAGMENT_PRECISION_HIGH)
 precision highp float;
 #endif
@@ -137,6 +146,7 @@ extern highp float clear;
 extern highp vec4 lens;  // along the floor, up, what bends the far away, the depth's own scale
 extern highp vec4 frame; // the middle of the view on the map, and how many cells it spans
 extern highp float middle;
+extern highp float stretch; // how much deeper than the map a floor is drawn
 extern highp vec4 spot;  // a dark cave's light: the view in the game's pixels, its radius
 extern highp vec2 grain; // a pixel of the depth
 extern bool room;
@@ -157,12 +167,12 @@ highp vec3 place(highp vec2 uv) {
       q *= max(0.25, 1.0 - far * lens.z);
       highp float whole = lens.x * lens.x + lens.y * lens.y;
       highp vec2 at = vec2(q.y * lens.x + far * lens.y, far * lens.x - q.y * lens.y) / whole;
-      return vec3(frame.x + q.x, frame.y + at.x, at.y);
+      return vec3(frame.x + q.x, frame.y + at.x / stretch, at.y);
     }
   }
   highp float slope = max(0.05, lens.x + q.y * lens.y * lens.z); // the sky, or no depth: the floor there
   highp float y = q.y / slope;
-  return vec3(frame.x + q.x * (1.0 - y * lens.y * lens.z), frame.y + y, NOTHING);
+  return vec3(frame.x + q.x * (1.0 - y * lens.y * lens.z), frame.y + y / stretch, NOTHING);
 }
 vec4 known(highp vec2 cell) {
   highp vec2 at = (cell - origin) / size;
@@ -189,9 +199,9 @@ float building(highp vec2 uv) {
   }
   return on;
 }
-vec4 effect(vec4 color, Image picture, vec2 tc, vec2 sc) {
-  vec4 under = Texel(picture, tc);
-  highp vec2 uv = flipped ? vec2(tc.x, 1.0 - tc.y) : tc;
+mediump vec4 effect(mediump vec4 color, Image picture, mediump vec2 tc, mediump vec2 sc) {
+  vec4 under = Texel(picture, spread);
+  highp vec2 uv = flipped ? vec2(spread.x, 1.0 - spread.y) : spread;
   // (four neighbours smooth the outline of what stands before the fog)
   float a = covered(uv) * 0.4
     + 0.15 * (covered(uv + vec2(grain.x, 0.0)) + covered(uv - vec2(grain.x, 0.0))
@@ -210,10 +220,11 @@ vec4 effect(vec4 color, Image picture, vec2 tc, vec2 sc) {
   // the shades drift over the floor alone, or they would draw the trees in it
   highp vec2 q = (uv - vec2(0.5, middle)) * frame.zw;
   highp float y = q.y / max(0.05, lens.x + q.y * lens.y * lens.z);
-  float n = drifting(frame.xy + vec2(q.x * (1.0 - y * lens.y * lens.z), y), drift);
+  float n = drifting(frame.xy + vec2(q.x * (1.0 - y * lens.y * lens.z), y / stretch), drift);
   vec3 c = fog * (0.90 + 0.20 * n) * (1.0 - 0.24 * shape);
   return vec4(mix(under.rgb, c, a), max(under.a, a));
 }
+#endif
 ]]
 
 local shader3d
@@ -221,9 +232,10 @@ local function getShader3d()
   if shader3d == nil then
     local G = love.graphics
     local phone = G.getRendererInfo() == "OpenGL ES"
-    local head = (phone and G.getSupported().glsl3 and "#pragma language glsl3\n" or "")
-      .. "#define TAPS " .. (phone and 6 or 12) .. "\n"
-    local ok, made = pcall(G.newShader, head .. SHADER_3D)
+    local source = "#define TAPS " .. (phone and 6 or 12) .. "\n" .. SHADER_3D
+    local newer = phone and G.getSupported().glsl3
+    local ok, made = pcall(G.newShader, (newer and "#pragma language glsl3\n" or "") .. source)
+    if not ok and newer then ok, made = pcall(G.newShader, source) end
     shader3d = ok and made or false
     if not ok then V.warn("this device can't draw the fog in 3D", made) end
   end
@@ -457,7 +469,8 @@ function M.drawOver(picture, depth, lens)
   end
   local north, south = floor(-lens.middle * lens.tall) - 4, floor((1 - lens.middle) * lens.tall) + 6
   local half = lens.wide / 2 * (1 - north * lens.up * lens.bend) + 2
-  M.prepare((lens.x - half) * CELL, (lens.y + north) * CELL, 2 * half * CELL, (south - north) * CELL, true)
+  M.prepare((lens.x - half) * CELL, (lens.y + north / lens.stretch) * CELL,
+    2 * half * CELL, (south - north) / lens.stretch * CELL, true)
 
   local G = love.graphics
   local w, h, dpi = picture:getWidth(), picture:getHeight(), picture:getDPIScale()
@@ -482,6 +495,7 @@ function M.drawOver(picture, depth, lens)
   sh:send("lens", { lens.along, lens.up, lens.bend, lens.depth })
   sh:send("frame", { lens.x, lens.y, lens.wide, lens.tall })
   sh:send("middle", lens.middle)
+  sh:send("stretch", lens.stretch)
   sh:send("spot", { lens.vw, lens.vh, lens.spot or -1, 0 })
   local home = scene.maps[1]
   sh:send("room", scene.room or false)

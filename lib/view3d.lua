@@ -18,17 +18,19 @@ local PAPERMON = "papermon:hd"
 
 -- ------- Papermon's lens
 --
--- As in its camera.lua, mesh.lua, light.glsl and room.glsl (1.12.3 to 1.12.10): lengths in
+-- As in its camera.lua, mesh.lua, light.glsl and room.glsl (1.12.3 to 1.13.2): lengths in
 -- map cells, "tall" the cells from the top of the picture to the bottom.
 
 local TILT = math.rad(90 - 48.68)
 local ALONG, UP = math.cos(TILT), math.sin(TILT) -- what a cell of floor, of height, measures on screen
 local FOCAL = 2 * math.tan(math.rad(16.18 / 2))
 local PERSPECTIVE, ORIGINAL = 1, 2 -- its levels (3, HGSS: as ORIGINAL, from higher up)
-local FIELD_DEPTH, ROOM_DEPTH = 0.018, 0.025
+local FIELD_DEPTH, ROOM_DEPTH = 0.018, 0.025 -- light.glsl's, and room.glsl's
 
 -- Silph Co's offices, seen from steeper up; their tileset by each name it has had
 local OFFICES = { building__silph_co = true, building__rom_082d4ecc = true, building__rom_082d4eac = true }
+-- and the harbours' quays: rooms to the game, but it shows them as it does the outdoors
+local QUAYS = { general__vermilion_city = true, general__rom_082d4b24 = true, general__rom_082d4b04 = true }
 
 -- A phone with a fast screen draws between the game's own steps, and Papermon
 -- moves its camera along with it.
@@ -63,67 +65,125 @@ local function fieldLens(ctx, scene)
   local aspect = ctx.width / ctx.height
   local tall = math.max(ctx.vh, ctx.vw / aspect) / CELL
   local kind = tonumber(def.mapType)
-  local inside = kind == 8 or kind == 9
+  local pair = tostring(layout.pair or def.pair)
+  local inside = kind == 8 and not QUAYS[pair] or kind == 9
   local w, h = layout.trueWidth or layout.width, layout.trueHeight or layout.height
   -- a small room is drawn from farther back, for its near edge to fit
   if inside and ctx.level == PERSPECTIVE and w <= 19 and h <= 13 and w <= tall * aspect then
     tall = math.max(tall, (w + 0.5) / aspect + (h - 1) * 0.5 * UP * FOCAL)
   end
   local along = ALONG
-  if inside and ctx.level ~= PERSPECTIVE and OFFICES[tostring(layout.pair or def.pair)] then
+  if inside and ctx.level ~= PERSPECTIVE and OFFICES[pair] then
     along = ctx.level == ORIGINAL and 1 or 14 / 16
   end
   local mx, my = 0, 0
   if not ctx.transition then mx, my = between() end
-  return { along = along, up = UP, depth = FIELD_DEPTH, tall = tall, wide = tall * aspect,
+  return { along = along, up = UP, stretch = 1, depth = FIELD_DEPTH, tall = tall, wide = tall * aspect,
     bend = ctx.level == PERSPECTIVE and FOCAL / tall or 0,
     middle = (ctx.level == PERSPECTIVE or ctx.level == ORIGINAL) and 0.5 or 0.554,
     x = (ctx.cam.x + ctx.vw / 2) / CELL + mx, y = (ctx.cam.y + ctx.vh / 2) / CELL + 0.23 + my }
 end
 
--- Crystal: Route 29 follows the player, the bedroom is shown whole
+-- Crystal: which rooms it shows whole, how far back it stands and how deep it makes a
+-- room's floor go by the map, and have changed with its versions. So its lens is not
+-- worked out but measured: it hands the engine a function that puts whoever stands on
+-- a pixel of the map in their place on the screen (World:drawPeople's billboard), and
+-- two places far to the north, where there is nobody and nothing, are enough to tell.
+local FAR = { -2048, -4096 }
+local measured -- this frame's
+
+local function measure(ctx, billboard)
+  local G = love.graphics
+  -- it draws in the screen's own pixels, and is measured in the picture's units
+  local dot = G.transformPoint(1, 0) - G.transformPoint(0, 0)
+  if not (dot > 0) then return nil end
+  local left, top = math.floor(-ctx.cam.x), math.floor(-ctx.cam.y)
+  local function look(y)
+    local fx, fy, sx, sy, cell = left, y + top, nil, nil, nil
+    billboard(fx, fy, function()
+      local px, py = G.transformPoint(fx, fy)
+      sx, sy, cell = px / dot, py / dot, (G.transformPoint(fx + 1024, fy) - px) / dot / 1024 * CELL
+    end)
+    if not (cell and cell > 0) then return nil end
+    -- where on the floor from the middle of the view, and what a cell measures there
+    return (sy - ctx.height / 2) / cell / ALONG, cell, (sx - ctx.width / 2) / cell
+  end
+  local z1, cell1, x1 = look(FAR[1])
+  local z2, cell2 = look(FAR[2])
+  if not (z1 and z2) or z1 <= z2 then return nil end
+  local stretch = (z1 - z2) * CELL / (FAR[1] - FAR[2])
+  local bent = (1 / cell2 - 1 / cell1) / (z1 - z2) -- (farther away is smaller)
+  local cell = 1 / (1 / cell1 + z1 * bent)
+  if not (cell > 0 and cell < math.huge and stretch > 0.5 and stretch < 2) then return nil end
+  return { tall = ctx.height / cell, bend = math.max(0, bent * cell / UP), stretch = stretch,
+    x = -x1, y = FAR[1] / CELL - z1 / stretch }
+end
+
 local function crystalLens(ctx, scene)
   local map = scene.maps[1]
   local shape = ctx.height / ctx.width
-  local tall, x, y = ctx.vh / CELL, (ctx.cam.x + ctx.vw / 2) / CELL, (ctx.cam.y + ctx.vh / 2) / CELL
-  if scene.room then tall, x, y = math.max(map.h + 0.6, (map.w + 1.6) * shape), map.w / 2, map.h / 2 end
-  return { along = ALONG, up = UP, depth = ROOM_DEPTH, tall = tall, wide = tall / shape,
-    bend = ctx.level == PERSPECTIVE and FOCAL / tall or 0, middle = 0.5, x = x, y = y }
+  local lens = measured
+  if not lens then -- nobody is drawn at all: as near as can be told from the map
+    local whole = scene.room and map.w <= 12 and map.h <= 12
+    lens = { tall = ctx.vh / CELL, x = (ctx.cam.x + ctx.vw / 2) / CELL, y = (ctx.cam.y + ctx.vh / 2) / CELL,
+      stretch = scene.room and 1 / ALONG or 1 }
+    if whole then
+      lens.tall = math.max(8, map.h * lens.stretch + 2, (map.w + 1.6) * shape)
+      lens.x, lens.y = map.w / 2, map.h / 2
+    end
+    lens.bend = ctx.level == PERSPECTIVE and FOCAL / lens.tall or 0
+  end
+  lens.along, lens.up, lens.middle, lens.wide = ALONG, UP, 0.5, lens.tall / shape
+  return lens
 end
 
 -- ------- the depth it drew with
 --
--- Papermon draws on a depth canvas that can be read back, and we note which. For
--- Crystal it asks LOVE for one that can't: that one is swapped for our own, just
--- as deep, and kept from being thrown away before we have read it.
+-- Papermon draws on a depth canvas that can be read back, and we note which. In
+-- Crystal's dark caves, and on the plainest phones, it asks LOVE for one that can't:
+-- that one is swapped for our own, just as deep, and kept from being thrown away
+-- before we have read it. (Its map of the shadows asks for one too, and keeps it: it is
+-- told from the picture by its size.)
 
-local spare
+local spare, refused
 local function readable(canvas)
   local w, h, dpi = canvas:getWidth(), canvas:getHeight(), canvas:getDPIScale()
   if spare and spare:getWidth() == w and spare:getHeight() == h and spare:getDPIScale() == dpi then return spare end
+  local size = w .. "x" .. h .. "@" .. dpi
+  if refused == size then return nil end
   if spare then spare:release() end
   local ok, made = pcall(love.graphics.newCanvas, w, h, { format = "depth24", readable = true, dpiscale = dpi })
   spare = ok and made or nil
+  refused = not spare and size or nil
   return spare
 end
 
-local function watched(draw, ...)
-  local G, found, ours = love.graphics, nil, false
-  local setCanvas, discard = G.setCanvas, G.discard
+-- gives the picture, its depth, and the scale that depth is in
+local function watched(ctx, draw, ...)
+  local G, found, ours, scale = love.graphics, nil, false, nil
+  local setCanvas, discard, setShader = G.setCanvas, G.discard, G.setShader
   function G.setCanvas(target, ...)
     if type(target) == "table" then
       local depth = target.depthstencil
       if type(depth) == "userdata" then
-        if depth:isReadable() then found = depth end
-      elseif V.generation == 2 and target.depth == true and type(target[1]) == "userdata" then
+        if depth:isReadable() then found, ours, scale = depth, false, FIELD_DEPTH end
+      elseif V.generation == 2 and target.depth == true and type(target[1]) == "userdata"
+        and math.abs(target[1]:getWidth() - ctx.width) < 1 and math.abs(target[1]:getHeight() - ctx.height) < 1 then
         local own = readable(target[1])
         if own then
-          found, ours = own, true
+          found, ours, scale = own, true, nil
           return setCanvas({ target[1], depthstencil = own })
         end
       end
     end
     return setCanvas(target, ...)
+  end
+  -- (the first shader it draws there with says which of its two scales it is in)
+  function G.setShader(shader, ...)
+    if ours and not scale and shader then
+      scale = shader:hasUniform("sunSlope") and FIELD_DEPTH or ROOM_DEPTH
+    end
+    return setShader(shader, ...)
   end
   if discard then
     function G.discard(color, depth, ...)
@@ -132,9 +192,9 @@ local function watched(draw, ...)
     end
   end
   local ok, picture = pcall(draw, ...)
-  G.setCanvas, G.discard = setCanvas, discard
+  G.setCanvas, G.discard, G.setShader = setCanvas, discard, setShader
   if not ok then error(picture, 0) end
-  return picture, found
+  return picture, found, scale
 end
 
 -- ------- a battle's wipe
@@ -194,10 +254,18 @@ end
 -- ------- in between the engine and the view
 
 local inside -- the view drawing right now
+local frame  -- and what it was handed, while the fog waits for it
 local flat   -- it gave up on 3D this frame and had the engine draw its flat world
 
 function M.foreign() return inside ~= nil and inside ~= PAPERMON end
 function M.drewFlat() flat = inside ~= nil end
+
+-- Gen 2: people are about to be drawn, each put in place by `billboard`
+function M.people(billboard)
+  if frame and inside == PAPERMON and billboard then
+    measured = V.try("lens", measure, frame, billboard)
+  end
+end
 
 local last = {} -- Papermon hands an unchanged picture back as it is, without drawing
 
@@ -208,22 +276,24 @@ function M.around(arm, drawWorld, id, ctx)
   arm.hide(on or false)
   local was = inside
   inside, flat = id, false
-  local ok, picture, depth
-  if on then ok, picture, depth = pcall(watched, heldBack, drawWorld, id, ctx)
+  frame, measured = on and ctx or nil, nil
+  local ok, picture, depth, scale
+  if on then ok, picture, depth, scale = pcall(watched, ctx, heldBack, drawWorld, id, ctx)
   else ok, picture = pcall(drawWorld, id, ctx) end
-  inside = was
+  inside, frame = was, nil
   arm.hide(false)
   if not ok then error(picture, 0) end
   if not on or not picture or flat then
-    last.picture, last.depth = nil, nil
+    last.picture, last.depth, last.scale = nil, nil, nil
     if on and picture and V.generation == 3 then V.try("wipe", wipes, picture, ctx) end
     return picture
   end
-  if not depth and last.picture == picture then depth = last.depth end
-  last.picture, last.depth = picture, depth
+  if not depth and last.picture == picture then depth, scale = last.depth, last.scale end
+  last.picture, last.depth, last.scale = picture, depth, scale
   return V.try("draw 3d", function()
     local scene = V.fog.scene()
     local lens = V.generation == 2 and crystalLens(ctx, scene) or fieldLens(ctx, scene)
+    lens.depth = scale or FIELD_DEPTH
     local Renderer = V.engine("src.render.Renderer")
     lens.flipped = Renderer and Renderer.mirrorsWorldOverride and Renderer.mirrorsWorldOverride() or false
     lens.spot, lens.vw, lens.vh = arm.spot and arm.spot(), ctx.vw, ctx.vh

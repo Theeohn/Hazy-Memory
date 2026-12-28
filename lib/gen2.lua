@@ -75,6 +75,7 @@ function M.install(anchor)
   local drawPeople = World.drawPeople
   function World:drawPeople(...)
     if people or not seen then return drawPeople(self, ...) end
+    live.V.view3d.people((select(2, ...)))
     people = true
     local ok, err = pcall(drawPeople, self, ...)
     people = false
