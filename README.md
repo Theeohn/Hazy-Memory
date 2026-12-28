@@ -21,7 +21,7 @@ as they always did under the fog: a trainer can still spot you out of it.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or drag
-`Hazy-Memory-0.3.0.zip` onto the game window).
+`Hazy-Memory-0.3.1.zip` onto the game window).
 
 **Manually:** unzip it into a `Hazy-Memory` folder inside the game's `mods`
 folder.
@@ -111,7 +111,8 @@ It needs none of these. Each one it finds, it works with:
 - **[Papermon](https://github.com/Nexhas28/papermon):** the same fog in its 3D,
   Original and HGSS views, over the ground you have not been to, with the
   silhouettes of its 3D buildings. Switch views with F7 as you like: they share
-  one memory. Checked with Papermon 1.12.10.
+  one memory. It works in FireRed, LeafGreen and all of Crystal. Checked with
+  Papermon 1.13.2.
 - **[Free Roam](https://github.com/Theeohn/Free-Roam):** your circle
   follows you off the grid at any angle, and is 2 tiles wider while you fly.
 - **[WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns):** Night Fog

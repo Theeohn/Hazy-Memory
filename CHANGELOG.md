@@ -3,6 +3,22 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [0.3.1] - 2026-12-27
+
+### Fixed
+- **No fog at all in Papermon's 3D on phones** and other devices that draw with
+  OpenGL ES, in Crystal, FireRed and LeafGreen. It showed most in Crystal: since
+  Papermon 1.13.0 all of it is in 3D, where most of it was flat before.
+- **Crystal with Papermon 1.13:** the fog follows its new 3D everywhere in Johto and
+  Kanto. The clear circle sat too far south outdoors, and was the wrong size and
+  in the wrong place in larger rooms.
+- FireRed and LeafGreen in 3D: the fog was a little off on the harbours' quays.
+
+### Changed
+- In Crystal the fog measures Papermon's view as it is drawn instead of working it
+  out, so a change to its camera or its rooms should not put the fog out of place.
+- Checked with Papermon 1.13.2; 1.12.10 still works.
+
 ## [0.3.0] - 2026-12-26
 
 ### Changed
