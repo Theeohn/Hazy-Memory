@@ -34,7 +34,7 @@ local shader
 -- One of the game's own pixels, in window units. (Not the viewport's `scale`:
 -- one engine gives that in units, another in the screen's finer pixels.)
 local function unitOf(vp)
-  return vp.gameHeight / (V.generation == 3 and 160 or 144)
+  return vp.gameHeight / (V.generation >= 4 and 192 or V.generation == 3 and 160 or 144)
 end
 
 -- the middle of the map, clear of a phone's notch and rounded corners
@@ -45,7 +45,12 @@ local function where(vp, reach)
     local ok, sx, sy, sw, sh = pcall(SafeArea.rect)
     if ok and sx and sy and sw and sh and sw > 0 and sh > 0 then x0, y0, w, h = sx, sy, sw, sh end
   end
-  local corner = V.option("corner", "topleft")
+  -- with both screens of a DS on show it keeps to the upper one
+  local game = V.generation >= 4 and V.mod.game
+  if game and game.dualScreen and vp.gameWidth then
+    x0, y0, w, h = vp.gameX, vp.gameY, vp.gameWidth, vp.gameHeight
+  end
+  local corner = V.option("corner", V.generation >= 4 and "topright" or "topleft")
   local x = (corner == "topright" or corner == "bottomright") and x0 + w - reach or x0 + reach
   local y = (corner == "bottomleft" or corner == "bottomright") and y0 + h - reach or y0 + reach
   return x, y
@@ -54,8 +59,8 @@ end
 -- The map is drawn on a square of its own, and that square through a disc: a
 -- stencil would do too, but not every canvas the game may be drawn on has one.
 local square, disc
-local function squareOf(G, r)
-  local dpi = G.getDPIScale and G.getDPIScale() or 1
+local function squareOf(G, r, fine)
+  local dpi = (G.getDPIScale and G.getDPIScale() or 1) * (fine or 1)
   local size = math.max(8, math.ceil(2 * r * dpi))
   if not square or square:getWidth() ~= size then
     if square then square:release() end
@@ -75,6 +80,7 @@ local function squareOf(G, r)
 end
 
 function M.wanted()
+  if V.generation >= 4 then return V.option("mapPlace", "second") == "world" and V.arm.state() == "world" end
   local mode = V.option("minimap", "start")
   if mode == "off" then return false end
   local state = V.arm.state()
@@ -83,8 +89,8 @@ function M.wanted()
 end
 
 -- the square: the map picture, the doors, the fog
-function M.paint(G, place, terrain, r)
-  local canvas, size = squareOf(G, r)
+function M.paint(G, place, terrain, r, fine)
+  local canvas, size = squareOf(G, r, fine)
   local cell = size / 2 / CELLS
   local left, top = size / 2 - (place.x + 0.5) * cell, size / 2 - (place.y + 0.5) * cell
   G.push("all")
@@ -93,11 +99,28 @@ function M.paint(G, place, terrain, r)
   -- past the edge of the map: more fog, or nothing with the fog off
   local fog = V.fog.enabled()
   if fog then G.clear(FOG[1], FOG[2], FOG[3], 1) else G.clear(0.10, 0.12, 0.16, 1) end
-  G.draw(terrain, left, top, 0, cell * place.w / terrain:getWidth(), cell * place.h / terrain:getHeight())
-  local grid = fog and V.memory.grid(place.id, place.w, place.h)
-  for _, warp in ipairs(place.def.warps or {}) do
+  -- one map, or the squares a DS game's is laid out in
+  local parts = place.parts or { place }
+  for _, part in ipairs(parts) do
+    local picture = terrain
+    if place.parts then picture = V.terrain.square(place.scene, part) end
+    if picture then
+      G.draw(picture, left + (part.ox or 0) * cell, top + (part.oy or 0) * cell, 0,
+        cell * part.w / picture:getWidth(), cell * part.h / picture:getHeight())
+    end
+  end
+  local function cleared(x, y)
+    for _, part in ipairs(parts) do
+      local mx, my = x - (part.ox or 0), y - (part.oy or 0)
+      if mx >= 0 and my >= 0 and mx < part.w and my < part.h or not place.parts then
+        return V.memory.has(V.memory.grid(part.id, part.w, part.h), mx, my)
+      end
+    end
+    return false
+  end
+  for _, warp in ipairs(place.doors or place.def.warps or {}) do
     local x, y = tonumber(warp.x), tonumber(warp.y)
-    if x and y and (not grid or V.memory.has(grid, x, y)) then
+    if x and y and (not fog or cleared(x, y)) then
       local mx, my, dot = left + (x + 0.5) * cell, top + (y + 0.5) * cell, math.max(1.5, cell * 0.45)
       G.setColor(LINE)
       G.circle("fill", mx, my, dot * 1.6)
@@ -110,10 +133,13 @@ function M.paint(G, place, terrain, r)
     shader:send("fog", FOG)
     G.setShader(shader)
     G.setColor(1, 1, 1, 1)
-    local pad, image = V.memory.PAD, V.fog.mapImage(place)
-    image:setFilter("linear", "linear")
-    G.draw(image, left - pad * cell, top - pad * cell, 0, cell, cell)
-    image:setFilter("nearest", "nearest")
+    local pad = V.memory.PAD
+    for _, part in ipairs(parts) do
+      local image = V.fog.mapImage(part)
+      image:setFilter("linear", "linear")
+      G.draw(image, left + ((part.ox or 0) - pad) * cell, top + ((part.oy or 0) - pad) * cell, 0, cell, cell)
+      image:setFilter("nearest", "nearest")
+    end
   end
   G.pop()
 end
@@ -122,14 +148,28 @@ function M.draw(vp)
   if not M.wanted() then return end
   local place = V.arm.place()
   if not place then return end
-  local terrain = V.terrain.of(place)
-  if not terrain then return end
+  local terrain = not place.parts and V.terrain.of(place)
+  if not (terrain or place.parts) then return end
   local G = love.graphics
   local unit = unitOf(vp) * (SIZES[V.option("size", "medium")] or SIZES.medium)
-  -- the Game Boy Advance screen has more, smaller pixels: same size on glass
-  local r = RADIUS * unit * (V.generation == 3 and 1.15 or 1)
+  -- the later screens have more, smaller pixels: same size on glass
+  local r = RADIUS * unit * (V.generation >= 4 and 1.38 or V.generation == 3 and 1.15 or 1)
   local cx, cy = where(vp, r + (2 * RIM + 1) * unit)
+  M.disc(place, terrain, cx, cy, r, unit)
+end
 
+-- The DS games, on the second screen: (cx, cy) and how far the rim reaches are in the
+-- game's own pixels. fine: how many real ones make one of them.
+function M.drawIn(cx, cy, reach, fine)
+  if V.option("mapPlace", "second") ~= "second" then return end
+  local place = V.arm.place()
+  if not place then return end
+  local unit = reach / (RADIUS * 1.38 + RIM + 0.8)
+  M.disc(place, nil, cx, cy, RADIUS * 1.38 * unit, unit, fine)
+end
+
+function M.disc(place, terrain, cx, cy, r, unit, fine)
+  local G = love.graphics
   G.push("all")
   local theme = THEMES[V.option("theme", "poke")] or THEMES.poke
   local rim = r + RIM * unit
@@ -142,7 +182,7 @@ function M.draw(vp)
   G.setColor(LINE)
   G.rectangle("fill", cx - rim, cy - 0.6 * unit, 2 * rim, 1.2 * unit) -- where the halves meet
   G.circle("fill", cx, cy, r + 0.8 * unit, 96)
-  M.paint(G, place, terrain, r)
+  M.paint(G, place, terrain, r, fine)
   G.setColor(1, 1, 1, 1)
   G.setBlendMode("alpha", "premultiplied")
   G.draw(disc, cx, cy, 0, r, r)

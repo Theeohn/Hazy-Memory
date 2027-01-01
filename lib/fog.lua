@@ -62,6 +62,8 @@ float drifting(vec2 cell, float drift) {
 }
 ]]
 
+M.NOISE, M.FOG, M.DARK = NOISE, FOG, DARK -- (lib/gen4 and lib/gen5 have shaders of their own)
+
 local SHADER = [[
 varying LOVE_HIGHP_OR_MEDIUMP vec2 place; // where on the mask, 0 to 1
 #ifdef VERTEX
@@ -84,6 +86,7 @@ extern vec3 lit;       // a dark cave's own light: centre and radius, in cells
 extern vec3 fog;
 extern vec4 fade;      // a screen fade: the colour, and how far along it is
 extern float drift;
+extern float lift;     // a scene is on: how far the fog has made way
 
 ]] .. NOISE .. [[
 // Does a building stand here? Its cells are 1 whole, 2 and 3 the left and right
@@ -105,6 +108,7 @@ mediump vec4 effect(mediump vec4 color, Image mask, mediump vec2 tc, mediump vec
   float a = smoothstep(clear, clear + 0.8, distance(cell, player));
   a *= 1.0 - smoothstep(0.0, 0.5, m.r);
   a *= 1.0 - step(lit.z, distance(cell, lit.xy));
+  a *= 1.0 - lift;
   float n = drifting(cell, drift);
   // a building: its silhouette, no more, blurred as fog would blur it
   float shape = 0.0;
@@ -155,6 +159,7 @@ extern highp vec2 walls; // how big the room is
 extern bool flipped;
 extern vec3 fog;
 extern highp float drift;
+extern float lift;       // a scene is on: how far the fog has made way
 ]] .. NOISE .. [[
 // where a pixel is: x and y on the map, and how high (NOTHING: nobody drew here)
 const highp float NOTHING = -100.0;
@@ -207,6 +212,7 @@ mediump vec4 effect(mediump vec4 color, Image picture, mediump vec2 tc, mediump 
     + 0.15 * (covered(uv + vec2(grain.x, 0.0)) + covered(uv - vec2(grain.x, 0.0))
             + covered(uv + vec2(0.0, grain.y)) + covered(uv - vec2(0.0, grain.y)));
   if (spot.z >= 0.0) a *= 1.0 - smoothstep(max(0.0, spot.z - 1.6), spot.z, length((uv - 0.5) * spot.xy));
+  a *= 1.0 - lift;
   if (a <= 0.0) return under;
   float shape = 0.0;
   if (!room) {
@@ -283,6 +289,7 @@ function M.look(next_, unseen)
   end
   scene, whereabouts = next_, next_
   if not scene then return false end
+  V.scenes.update()
   V.memory.sync()
   scene.cx = math.floor((scene.px + CELL / 2) / CELL)
   scene.cy = math.floor((scene.py + CELL / 2) / CELL)
@@ -318,7 +325,7 @@ function M.cleared(x, y)
     end
   end
   local home = scene.maps[1]
-  return V.memory.has(V.memory.grid(home.id, home.w, home.h), x, y)
+  return V.memory.has(V.memory.grid(home.id, home.w, home.h), x - home.ox, y - home.oy)
 end
 
 function M.clearedPixel(px, py)
@@ -330,7 +337,7 @@ end
 local shown = setmetatable({}, { __mode = "k" })
 function M.show(who) if who then shown[who] = true end end
 function M.hides(who, px, py)
-  if shown[who] then return false end
+  if shown[who] or V.scenes.lift() > 0.4 then return false end
   return not M.clearedPixel(px, py)
 end
 
@@ -378,6 +385,8 @@ end
 M.mapImage = mapImage
 
 local mask = { x = 0, y = 0, w = 0, h = 0 }
+function M.mask() return mask end
+function M.stale() mask.version = nil end -- (a building came up)
 
 -- Bring the mask up to date for a view `vw` x `vh` world pixels, whose top
 -- left corner is at (camX, camY). Called before the world is drawn: changing
@@ -449,6 +458,7 @@ function M.draw(camX, camY, ox, oy, sx, sy, opts)
   sh:send("fog", scene.dark and DARK or FOG)
   sh:send("fade", opts and opts.fade or NO_FADE)
   sh:send("drift", (love.timer.getTime() * 0.06) % 512)
+  sh:send("lift", V.scenes.lift())
   G.setColor(1, 1, 1, 1)
   G.setBlendMode("alpha", "alphamultiply")
   G.draw(mask.canvas, ox + (mask.x * CELL - camX) * sx, oy + (mask.y * CELL - camY) * sy,
@@ -504,6 +514,7 @@ function M.drawOver(picture, depth, lens)
   sh:send("flipped", lens.flipped or false)
   sh:send("fog", scene.dark and DARK or FOG)
   sh:send("drift", (love.timer.getTime() * 0.06) % 512)
+  sh:send("lift", V.scenes.lift())
   G.setBlendMode("replace", "premultiplied")
   G.draw(picture)
   G.pop()

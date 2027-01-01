@@ -146,6 +146,7 @@ end
 
 local cache = {}
 function M.of(map)
+  if V.generation >= 4 then return V.arm.buildings(map) end -- (there they are models of their own)
   local hit = cache[map.id]
   if hit and hit.def == map.def and hit.w == map.w then return hit.cells end
   local ok, cells = pcall(build, map)

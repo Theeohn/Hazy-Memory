@@ -9,7 +9,7 @@
 local V = ...
 local M = {}
 local PROVIDER = "hazy-memory" -- the saved records hang on it: never change it
-local VERSION = "0.3.1"
+local VERSION = "1.0.0"
 
 -- ------- places, by their names without a version's prefix
 
@@ -175,6 +175,7 @@ local sent = {}      -- [id] = what it was last told
 local wait = 0
 
 local function connect()
+  if V.generation >= 4 then return end -- (Recomp Achievements does not know these games yet)
   local found = V.other("recomp_achievements")
   local api = found and found.exports
   if type(api) ~= "table" or type(api.connect) ~= "function" then return end

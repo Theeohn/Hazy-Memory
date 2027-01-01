@@ -59,6 +59,18 @@ function M.install(anchor)
     if late then return end
     late = true -- after every mod's own wraps: theirs add the actors ours takes out
 
+    -- a trainer who walks up is no scene (lib/scenes)
+    local Sight = V.engine("src.core.game3.trainer_sight")
+    for _, name in ipairs({ "engage", "engagePair" }) do
+      local engage = Sight and Sight[name]
+      if type(engage) == "function" then
+        Sight[name] = function(...)
+          live.V.scenes.trainer()
+          return engage(...)
+        end
+      end
+    end
+
     local draw = FieldView.draw
     FieldView.draw = function(game, w, h, opts)
       opts = opts or {}
@@ -170,6 +182,30 @@ function M.install(anchor)
       end) or list
     end
   end
+end
+
+-- is a scene on? (see lib/scenes)
+function M.watch()
+  local Map, Player = V.engine("src.core.game3.map"), V.engine("src.core.game3.player")
+  local Objects, View = V.engine("src.core.game3.objects"), V.engine("src.core.game3.field_view")
+  local Space = V.engine("src.core.game3.scripting.space")
+  if not (session() and Player and Player.px and Objects) then return nil end
+  local vm = Space and Space.vm
+  local out = { key = Map and Map.current or session().map, x = Player.px / CELL, y = Player.py / CELL,
+    script = vm ~= nil and vm:isRunning() == true }
+  if not out.script then return out end
+  local Stack = V.engine("src.ui.game3.stack")
+  -- (a shop moves the camera too, to make room for its list)
+  out.camera = View ~= nil and math.abs(View.cameraPanX or 0) + math.abs(View.cameraPanY or 0) > 3 * CELL
+    and not (Stack and Stack.top and Stack.top())
+  out.actors = {}
+  for _, id in ipairs(Objects._order or {}) do
+    local eo = Objects._byId and Objects._byId[id]
+    if eo and not eo.foreignMap then
+      out.actors[#out.actors + 1] = { eo, (eo.px or (eo.cellX or 0) * CELL) / CELL, (eo.py or (eo.cellY or 0) * CELL) / CELL }
+    end
+  end
+  return out
 end
 
 function M.place()

@@ -10,7 +10,8 @@
 -- run. The margin is saved too, so a version with another one can read it.
 
 local V = ...
-local M = { PAD = 15 } -- wider than anybody sees
+-- (wider than anybody sees; in Gen 4 a "map" is a square of a grid without an edge)
+local M = { PAD = V.generation >= 4 and 0 or 15 }
 local PAD = M.PAD
 local KEY = "maps"
 

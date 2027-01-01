@@ -118,6 +118,22 @@ function M.mapOf(w, id, def)
   return others[id]
 end
 
+-- is a scene on? (see lib/scenes)
+function M.watch()
+  local game = V.mod.game
+  local w = game and game.world
+  local p = w and w.player
+  if not (p and p.px and w.map) then return nil end
+  local out = { key = w.map.id, x = p.px / CELL, y = p.py / CELL,
+    script = type(w.scriptRunning) == "function" and w:scriptRunning() == true }
+  if not out.script then return out end
+  out.actors = {}
+  for i, e in ipairs(w.npcs or {}) do
+    if e.px then out.actors[#out.actors + 1] = { e, e.px / CELL, e.py / CELL } end
+  end
+  return out
+end
+
 function M.place()
   local game = V.mod.game
   local w = game and game.world

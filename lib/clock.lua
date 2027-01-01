@@ -7,16 +7,18 @@
 --   3. a time locked in Day & Night's own option (Ruby / Sapphire / Emerald)
 --   4. WoobleSpawns' published period()
 --   5. the hour Papermon's 3D view is lit for, when a mod gives it one
---   6. the game's own clock (Gold / Silver / Crystal, Ruby / Sapphire / Emerald)
+--   6. the game's own clock (Gold / Silver / Crystal, Ruby / Sapphire / Emerald,
+--      HeartGold / SoulSilver)
 --   7. the device's clock (Red / Blue / Yellow, FireRed / LeafGreen)
 -- Hours count as night from 8 PM to 4 AM. Gold / Silver / Crystal answer with
--- their own word (NITE, from 6 PM), so the fog turns with the game's colours.
+-- their own word (NITE, from 6 PM), and HeartGold / SoulSilver with theirs, so the
+-- fog turns with the game's colours.
 
 local V = ...
 local M = { NIGHT_FROM = 20, NIGHT_TO = 4 }
 
 local WORDS = {
-  NIGHT = true, NITE = true, DARK = true, MIDNIGHT = true,
+  NIGHT = true, LATE_NIGHT = true, NITE = true, DARK = true, MIDNIGHT = true,
   DAY = false, MORN = false, MORNING = false, NOON = false, AFTERNOON = false,
   EVENING = false, EVE = false, DUSK = false, DAWN = false,
 }
@@ -73,7 +75,7 @@ local function world()
 end
 
 local function fromHook()
-  if V.generation == 3 then return nil end
+  if V.generation >= 3 then return nil end
   local Runtime = V.engine("src.mods.Runtime")
   if not (Runtime and Runtime.wantsHook and Runtime.wantsHook("world.tod")) then return nil end
   local w = world()
@@ -106,6 +108,10 @@ local function fromGame()
   if V.generation == 2 then
     local w = world()
     return w and M.read(w.tod)
+  end
+  if V.generation >= 4 then
+    local now = V.mod.world and V.mod.world:clock()
+    return now and M.read(now.period)
   end
   if V.generation ~= 3 then return nil end
   local Rtc = V.engine("src.core.game3.rtc")

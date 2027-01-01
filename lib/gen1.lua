@@ -170,6 +170,24 @@ end
 
 -- ------- what the mini-map asks
 
+-- is a scene on? (see lib/scenes)
+function M.watch()
+  local game = V.mod.game
+  local ow = game and game.overworld
+  local p = ow and ow.player
+  if not (p and ow.map) then return nil end
+  local lock = ow._modScriptLock
+  local out = { key = ow.map.id, x = p.px / CELL, y = p.py / CELL, trainer = ow.engaging and true or false,
+    script = (ow.runner and ow.runner:isRunning() or #(ow.scriptMoves or {}) > 0
+      or lock and lock.isRunning and lock:isRunning()) and not p.ledgeHop or false }
+  if not out.script then return out end
+  out.actors = {}
+  for i, e in ipairs(ow.entities or {}) do
+    if e ~= p and e.px then out.actors[#out.actors + 1] = { e, e.px / CELL, e.py / CELL } end
+  end
+  return out
+end
+
 function M.place()
   local game = V.mod.game
   local ow = game and game.overworld
