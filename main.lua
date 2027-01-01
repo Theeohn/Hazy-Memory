@@ -1,4 +1,4 @@
--- Hazy Memory: a fog of war for the overworld, for Generation 1, 2 and 3 of
+-- Hazy Memory: a fog of war for the overworld, for Generation 1 to 5 of
 -- the recomp.
 --
 -- One circle, counted in map cells round the player. What has been inside it is
@@ -10,15 +10,20 @@
 --
 --   lib/memory         what has been cleared, map by map, kept in the save file
 --   lib/fog            the radius, the mask, the fog and its shader
+--   lib/scenes         is a cutscene on? then the fog makes way
 --   lib/landmarks      which cells are buildings (landmark_data: the lists)
 --   lib/clock          day or night, for NIGHT FOG, from the game or other mods
 --   lib/view3d         the fog in Papermon's 3D; what is remembered in any 3D view
---   lib/gen1 gen2 gen3 where each engine draws its ground and its people
+--   lib/gen1 to gen5   where each engine draws its ground and its people
 --   lib/minimap        the round map (lib/terrain: its picture)
 --   lib/achievements   for Recomp Achievements, if it is installed (lib/atlas: how
 --                      much of each map is left; atlas_data: how much there is)
 
 local mod = ...
+do -- (why: see lib/native)
+  local chunk = assert(load(assert(mod:read("lib/native.lua"), "lib/native.lua is missing"), "=hazy_memory/lib/native"))
+  mod = chunk(mod)
+end
 
 -- ------- the mod namespace
 --
@@ -39,7 +44,8 @@ end
 
 -- ------- options
 
-mod.options:define({
+local twoScreens = (tonumber(mod.generation) or 1) >= 4
+local options = {
   { key = "enabled",  label = "HAZY MEMORY",   type = "toggle", default = true },
   { key = "level",    label = "FOG",           type = "choice", default = "foggy",
     choices = { { "THIN", "thin" }, { "FOGGY", "foggy" }, { "DENSE", "dense" } } },
@@ -54,7 +60,23 @@ mod.options:define({
   { key = "corner",   label = "MAP CORNER",    type = "choice", default = "topleft",
     choices = { { "TOP LEFT", "topleft" }, { "TOP RIGHT", "topright" },
                 { "BOTTOM LEFT", "bottomleft" }, { "BOTTOM RIGHT", "bottomright" } } },
-})
+}
+if twoScreens then
+  -- There the map is in one place or the other: one of its own on the second
+  -- screen, at one size (lib/gen4, lib/gen5), or over the field as in the other games, and
+  -- only then are there a size and a corner to choose. (The names of places slide
+  -- in at the top left.) The choice has a key of its own: the other games' has
+  -- values that mean nothing here.
+  for i, row in ipairs(options) do
+    if row.key == "minimap" then
+      options[i] = { key = "mapPlace", label = "SHOW MINI-MAP", type = "choice", default = "second",
+        choices = { { "OFF", "off" }, { "2ND SCREEN", "second" }, { "OVERWORLD", "world" } } }
+    end
+    if row.key == "corner" then row.default = "topright" end
+    if row.key == "corner" or row.key == "size" then row.visible_if = { key = "mapPlace", equals = "world" } end
+  end
+end
+mod.options:define(options)
 
 function V.option(key, default)
   local ok, value = pcall(mod.options.get, mod.options, key)
@@ -115,6 +137,7 @@ V.atlas = V.require("atlas")
 V.achievements = V.require("achievements")
 V.clock = V.require("clock")
 V.landmarks = V.require("landmarks")
+V.scenes = V.require("scenes")
 V.fog = V.require("fog")
 V.view3d = V.require("view3d")
 V.terrain = V.require("terrain")
@@ -152,6 +175,8 @@ mod.hooks:wrap("save.write", function(next, ...)
   return next(...)
 end)
 
+V.mod.events:on("world.trainer_engaged", V.scenes.trainer)
+
 V.try("achievements", V.achievements.install)
 
 -- ------- for other mods (see README, "For mod makers")
@@ -165,6 +190,10 @@ mod.exports.isNight = function() return V.clock.isNight() end
 mod.exports.radius = function() return V.fog.radius() end
 -- has the player cleared this cell of this map?
 mod.exports.isCleared = function(mapId, x, y)
+  if V.arm.locate then
+    local id, w, h, mx, my = V.arm.locate(mapId, x, y)
+    return id ~= nil and V.memory.has(V.memory.grid(id, w, h), mx, my)
+  end
   local grid = V.memory.grid(mapId)
   return grid ~= nil and V.memory.has(grid, x, y)
 end

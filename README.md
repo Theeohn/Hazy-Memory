@@ -1,8 +1,8 @@
 # Hazy Memory
 
 A fog of war for the overworld. Solid fog covers everywhere you have not been,
-and everywhere you have been stays clear for good. Works on **Gen 1, Gen 2 and
-Gen 3**, all 11 games.
+and everywhere you have been stays clear for good. Works on **Gen 1, Gen 2,
+Gen 3, HeartGold and SoulSilver, and Black and White**, all 15 games.
 
 - **Counted in tiles, not in screen.** Zooming out shows you more fog, not more
   map.
@@ -13,18 +13,32 @@ Gen 3**, all 11 games.
 - **People, overworld Pokémon and items are hidden.** You find them by going
   there.
 - **Everywhere:** towns, routes, caves, buildings.
+- **It makes way for the story.** When a cutscene plays, the fog thins out so
+  you can see it, and closes again when you have control back.
 - **A round mini-map** that fills in as you explore.
 
 Only the picture changes. Trainers, wild Pokémon, items and scripts all work
 as they always did under the fog: a trainer can still spot you out of it.
 
+## Cutscenes
+
+In every game the fog lifts while the game shows you something: a script that
+walks people about, leads you somewhere or takes the camera off you. It closes
+again when that is over. What you saw that way isn't marked as explored; you
+haven't been there yet.
+
+Talking to people, signs, shops and doors don't lift it, and neither does a
+trainer who has spotted you and walks over.
+
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or drag
-`Hazy-Memory-0.3.1.zip` onto the game window).
+`Hazy-Memory-1.0.0.zip` onto the game window).
 
 **Manually:** unzip it into a `Hazy-Memory` folder inside the game's `mods`
 folder.
+
+Needs gen1recomp 0.4.35 or newer.
 
 ## Options
 
@@ -34,9 +48,10 @@ folder.
 | FOG | THIN / **FOGGY** / DENSE | how far you see, below |
 | NIGHT FOG | ON / **OFF** | ON: you see 2 tiles less at night |
 | SHOW MINI-MAP | OFF / **START MENU** / OVERWORLD / BOTH | when it is on screen |
+| &nbsp;&nbsp;HeartGold, SoulSilver, Black, White | OFF / **2ND SCREEN** / OVERWORLD | where it is: one place or the other |
 | MAP SIZE | SMALL / **MEDIUM** / LARGE | how big the mini-map is; SMALL is 15% smaller than MEDIUM |
 | MAP THEME | **POKE BALL** / GREAT BALL / ULTRA BALL / MASTER BALL | the colours of the mini-map's rim |
-| MAP CORNER | **TOP LEFT** / TOP RIGHT / BOTTOM LEFT / BOTTOM RIGHT | |
+| MAP CORNER | **TOP LEFT** / TOP RIGHT / BOTTOM LEFT / BOTTOM RIGHT | starts at TOP RIGHT in the four DS games |
 
 | | You see | At night, with NIGHT FOG |
 |---|---|---|
@@ -52,10 +67,41 @@ it is a better view from up there. Not with NIGHT FOG on, though.
 The map you are on, with you in the middle. Gold dots are doors and ways out
 you have cleared.
 
+## HeartGold and SoulSilver
+
+- The fog lies over the game's own 3D field: a tree or a house is in it by the
+  tile it stands on, and it follows the camera, the zoom and TILT. The game's
+  models and sprites are not changed.
+- **The mini-map is on the second screen**, between the trainer card and the
+  buttons of your Y items. With both screens on it is there while you walk;
+  with one screen, the START menu takes the second screen's place, and the map
+  is on it. It has one size there.
+- SHOW MINI-MAP on **OVERWORLD** puts it over the field instead. Only then do
+  MAP SIZE and MAP CORNER show up in the options.
+- The mini-map is the land itself seen from above, drawn from the game's own
+  models. Towns and routes join up in it.
+- NIGHT FOG follows the game's own clock.
+- An unlit cave is black, not foggy, and only the small lit circle is cleared
+  until you use FLASH.
+- Diamond Digging's Underground has no fog, as in the other games.
+
+## Black and White
+
+As in HeartGold and SoulSilver, with these differences:
+
+- **The mini-map on the second screen** is in the lower left corner of the C-Gear,
+  where it has no buttons. While the START menu is open, or with one screen, it is
+  at the foot of that menu, between EXIT and the Y button.
+- **Skyarrow Bridge and the gate before it have no fog.** The camera films them
+  from outside, and that view is the point of them. Everywhere else the camera
+  swings round, as in Castelia, the fog goes with it.
+- Silhouettes are of the game's own buildings, and turn with them.
+
 ## Achievements
 
 With [Recomp Achievements](https://github.com/ElvieBlooms/recomp_achievements)
-installed, Hazy Memory adds its own list in a HAZY MEMORY tab. It counts what
+installed, Hazy Memory adds its own list in a HAZY MEMORY tab. (Not in the
+DS games: Recomp Achievements does not run there yet.) It counts what
 your save remembers, so tiles you cleared before count too.
 
 **In every game**
@@ -153,7 +199,7 @@ nil for no answer. It is asked about once a second. The first answer wins:
 3. Day & Night's locked time (Ruby, Sapphire, Emerald)
 4. WoobleSpawns' `exports.period()`
 5. the hour Papermon's 3D is lit for, when a mod gives it one
-6. the game's own clock (Gen 2, and Ruby, Sapphire, Emerald)
+6. the game's own clock (Gen 2, Ruby, Sapphire, Emerald and the DS games)
 7. the device's clock
 
 | Export | |

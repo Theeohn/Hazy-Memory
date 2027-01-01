@@ -3,6 +3,35 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [1.0.0] - 2026-12-31
+
+### Added
+- **HeartGold and SoulSilver.** The same fog over the game's 3D field, at any zoom
+  and with TILT: everything is in it by the tile it stands on, buildings are
+  silhouettes, people and items in it are hidden, and a trainer who spots you
+  comes into sight. The game's models and sprites are not touched.
+- There the **mini-map is on the second screen**, between the trainer card and the
+  Y items; with a single screen, that is the START menu. SHOW MINI-MAP can put it
+  over the field instead (one place or the other), and then MAP SIZE and MAP
+  CORNER can be set, starting at the top right. It shows the land from above, from
+  the game's own models, with towns and routes joined.
+- NIGHT FOG follows HeartGold's and SoulSilver's own clock.
+- **Black and White**, the same way. The mini-map is in the corner of the C-Gear,
+  and at the foot of the START menu while that is open. Skyarrow Bridge and its
+  gate, which the camera films from outside, have no fog.
+- **The fog makes way for cutscenes, in every game.** While a script walks people
+  about, leads you or takes the camera, it thins out; it closes again when you have
+  control back. Talks, signs, shops, doors and trainers walking up to you don't
+  lift it, and what you saw that way isn't marked as explored.
+
+### Changed
+- Needs gen1recomp 0.4.35 or newer (the mod API of the DS games).
+  Apart from cutscenes nothing changes in the other 11 games: fog, options,
+  achievements and what your saves remember are as they were.
+
+### Known
+- No achievements in the DS games, as Recomp Achievements does not run there yet. What you clear is remembered all the same.
+
 ## [0.3.1] - 2026-12-27
 
 ### Fixed

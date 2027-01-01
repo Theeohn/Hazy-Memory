@@ -1,17 +1,21 @@
 {
   "id": "Hazy-Memory",
   "name": "Hazy Memory",
-  "version": "0.3.1",
-  "api": 2,
+  "version": "1.0.0",
+  "api": 3,
   "entry": "main.lua",
   "profile": "content",
   "category": "MECHANIC",
   "games": [
     "gen1",
     "gen2",
-    "gen3"
+    "gen3",
+    "heartgold",
+    "soulsilver",
+    "black",
+    "white"
   ],
-  "game_version": "0.0.0-dev || >=0.1.69 <3.0.0",
+  "game_version": "0.0.0-dev || >=0.4.35 <3.0.0",
   "priority": 60,
   "dependencies": [],
   "optional_dependencies": [
@@ -22,6 +26,6 @@
     "engine_internals"
   ],
   "affects_link": false,
-  "description": "A fog of war for the overworld in Gen 1, 2 and 3. Solid fog covers the places you have not reached, whatever the zoom, and everywhere you have been stays clear for good. Buildings are silhouettes in it; people, overworld Pokemon and items are hidden. Also in Papermon's 3D. With a round mini-map that fills in as you explore.",
+  "description": "A fog of war for the overworld in Gen 1, 2 and 3, HeartGold, SoulSilver, Black and White. Solid fog covers the places you have not reached, whatever the zoom, and everywhere you have been stays clear for good. Buildings are silhouettes in it; people, overworld Pokemon and items are hidden. It makes way while a cutscene plays. Also in Papermon's 3D. With a round mini-map that fills in as you explore.",
   "github": "Theeohn/Hazy-Memory"
 }
